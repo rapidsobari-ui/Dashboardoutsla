@@ -656,11 +656,6 @@
       return `> ${t.tid} (${t.merchant}) / ${t.kendala}\n${info.leader} / ${info.bm} / ${info.adm}`;
     }
 
-    function formatSingleTicketReminderBlock(t) {
-      const info = getLeaderBmAdmInfo(t.leader);
-      return `> ${t.tid} (${t.merchant}) / ${t.kendala}\nLeader / BM / Adm: ${info.leader} / ${info.bm} / ${info.adm}`;
-    }
-
     function buildReminderMessage(ticketList, stage) {
       const sisaMenitLabel = stage === "30" ? "30 Menit" : "60 Menit";
       const hasCM = ticketList.some(t => String(t.kategori || "CM").toUpperCase() === "CM");
