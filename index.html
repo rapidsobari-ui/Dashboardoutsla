@@ -961,6 +961,20 @@
       }
     }
 
+    function buildReportTemplate(tid, kendala) {
+      const jam = new Date().getHours();
+      let sapaan = "malam";
+      if (jam >= 4 && jam < 11) sapaan = "pagi";
+      else if (jam >= 11 && jam < 15) sapaan = "siang";
+      else if (jam >= 15 && jam < 18) sapaan = "sore";
+
+      const isThermal = String(kendala || "").toLowerCase().includes("thermal");
+      if (isThermal) {
+        return `selamat ${sapaan} kak untuk supply thermal dengan tid ${tid} sudah dilakukan pengiriman melalui ekspedisi, mohon ditunggu ya kak`;
+      }
+      return `selamat ${sapaan} kak untuk kendala edc dengan tid ${tid} sudah dilakukan kunjungan dan saat ini kendala sudah teratasi, mohon dicoba kembali ya kak`;
+    }
+
     function copyDoneReport(tid, kendala) {
       const text = buildReportTemplate(tid, kendala);
       navigator.clipboard.writeText(text).then(() => {
@@ -1121,7 +1135,6 @@
         showToast(`Tiket ${json.ticketId} (WhatsApp) berhasil dikirim!`);
         clearAllInputs();
         await syncDoneFromSheets();
-        notifyDashboardSync();
       } catch (err) {
         logMsg("Gagal kirim: " + err.message, true);
         showToast("Gagal mengirim tiket.", true);
