@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EDC Helpdesk Command Center Pro v4.0 — Full Integrated</title>
+  <title>EDC Helpdesk Command Center Pro v4.1 — Full Integrated</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Library SheetJS & JSZip untuk membaca Excel standar maupun Excel MERi XML khusus -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
@@ -46,7 +45,7 @@
         <input type="file" id="modalLeaderFileInput" class="hidden" accept=".xlsx, .xls, .csv" multiple>
       </div>
 
-      <div id="modalUploadStatus" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-emerald-400 font-semibold"></div>
+      <div id="modalUploadStatus" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-emerald-400 font-semibold leading-relaxed"></div>
 
       <div class="flex justify-end gap-3 pt-2">
         <button id="unlockAppBtn" onclick="unlockApplication()" disabled class="w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-slate-800 text-slate-500 cursor-not-allowed transition-all">
@@ -68,7 +67,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">EDC Command Center Pro</h1>
-            <span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-full">v4.0 INTEGRATED</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-full">v4.1 FAST DB</span>
           </div>
           <p class="text-xs text-slate-400">Batch Excel Harian • Database Leader MERi • Report Done 1-Klik • Input WA</p>
         </div>
@@ -100,7 +99,7 @@
           <span id="dbMonthTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">-</span>
         </div>
         <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
-          Acuan utama pengisian Leader berdasarkan <strong>TID</strong> (mendukung multi-file Excel MERi). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO.
+          Acuan utama pengisian Leader berdasarkan <strong>TID</strong> (mendukung ratusan ribu TID via IndexedDB). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO.
         </p>
 
         <div id="sideLeaderDropZone" class="border border-dashed border-amber-600/50 hover:border-amber-400 bg-slate-950/80 rounded-xl p-3.5 text-center cursor-pointer transition-all mb-3">
@@ -166,7 +165,7 @@
           <button onclick="clearLogs()" class="text-[10px] text-slate-500 hover:text-rose-400 font-semibold">Clear</button>
         </div>
         <div id="debugConsole" class="code-font bg-slate-950 rounded-xl h-32 overflow-y-auto text-[11px] text-emerald-400/95 p-2.5 space-y-1 border border-slate-900">
-          <div class="text-slate-500">[System] Command Center v4.0 siap digunakan.</div>
+          <div class="text-slate-500">[System] Command Center v4.1 siap digunakan.</div>
         </div>
       </div>
     </section>
@@ -348,10 +347,9 @@
   <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-950 border border-slate-800 text-slate-100 px-5 py-3.5 rounded-xl text-xs shadow-2xl z-50 pointer-events-none"></div>
 
   <script>
-    const apiKey = ""; 
     const defaultWebAppUrl = "https://script.google.com/macros/s/AKfycbyxsqgX8ISMKFxqajNODzXth_IhPGaigE3uIzJZo0xW0wuU0NaEQEcbBd51iCYgavCRaQ/exec";
 
-    // Database TID -> { leader, merchant, ro } disimpan di localStorage
+    // Database TID -> Leader di memori + IndexedDB (kapasitas besar, bebas error kuota)
     let tidLeaderMap = {};
     let parsedExcelRows = [];
     let doneTicketsList = [];
@@ -359,23 +357,61 @@
     let base64Image = null;
     let imageMimeType = null;
 
-    function getCurrentYearMonthKey() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      return `${y}-${m}`;
+    // --- INDEXEDDB HELPER UNTUK MENAMPUNG PULUHAN RIBU TID MERi ---
+    function openLeaderDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("EDC_MERI_DB", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("leaders")) {
+            db.createObjectStore("leaders");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
     }
 
-    window.onload = function() {
+    async function saveMapToIndexedDB(mapObj) {
+      const db = await openLeaderDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("leaders", "readwrite");
+        tx.objectStore("leaders").put(mapObj, "tid_map");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadMapFromIndexedDB() {
+      try {
+        const db = await openLeaderDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction("leaders", "readonly");
+          const req = tx.objectStore("leaders").get("tid_map");
+          req.onsuccess = () => resolve(req.result || {});
+          req.onerror = () => resolve({});
+        });
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getCurrentYearMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    window.onload = async function() {
       let savedUrl = localStorage.getItem("helpdesk_web_app_url_v3") || defaultWebAppUrl;
       localStorage.setItem("helpdesk_web_app_url_v3", savedUrl);
       document.getElementById("webAppUrl").value = savedUrl;
 
-      // Muat Database Leader MERi
-      const savedMap = localStorage.getItem("meri_tid_leader_map");
-      if (savedMap) {
-        try { tidLeaderMap = JSON.parse(savedMap); } catch (e) { tidLeaderMap = {}; }
-      }
+      // Bersihkan sisa key lama localStorage jika pernah penuh
+      localStorage.removeItem("meri_tid_leader_map");
+
+      // Muat Database Leader MERi dari IndexedDB
+      tidLeaderMap = await loadMapFromIndexedDB();
+
       const savedReported = localStorage.getItem("edc_reported_tids");
       if (savedReported) {
         try { reportedTids = new Set(JSON.parse(savedReported)); } catch (e) {}
@@ -413,7 +449,6 @@
       setTimeout(() => { t.classList.add("translate-y-20", "opacity-0"); }, 4500);
     }
 
-    // --- ATURAN WAJIB UPLOAD DATABASE LEADER SETIAP TANGGAL 5 ---
     function checkDate5MandatoryLock() {
       const now = new Date();
       const dayOfMonth = now.getDate();
@@ -423,7 +458,6 @@
 
       document.getElementById("dbMonthTag").innerText = uploadedMonth || "Belum Update";
 
-      // Jika sudah masuk tanggal >= 5 dan database bulan ini belum diupload (atau kosong)
       if (dayOfMonth >= 5 && (uploadedMonth !== ymKey || totalMapped === 0)) {
         document.getElementById("lockCurrentMonthLabel").innerText = `Periode ${ymKey} (Tanggal ${dayOfMonth})`;
         document.getElementById("date5LockModal").classList.remove("hidden");
@@ -444,50 +478,53 @@
       document.getElementById("sideLeaderCount").innerText = `${count.toLocaleString('id-ID')} TID`;
     }
 
-    function clearLeaderDatabase() {
+    async function clearLeaderDatabase() {
       tidLeaderMap = {};
-      localStorage.removeItem("meri_tid_leader_map");
+      await saveMapToIndexedDB({});
       localStorage.removeItem("meri_db_uploaded_month");
       updateLeaderDbUI();
       showToast("Database Leader MERi dikosongkan.");
       checkDate5MandatoryLock();
     }
 
-    // PARSER KHUSUS FILE EXCEL MERi (Menggunakan JSZip XML Reader agar kebal dari error stylesheet)
-    async function parseMeriExcelFiles(fileList) {
+    // PARSER CEPAT FILE EXCEL MERi (XML Stream + IndexedDB)
+    async function parseMeriExcelFiles(fileList, onProgress = null) {
       let addedCount = 0;
-      for (const file of fileList) {
+      const files = Array.from(fileList);
+
+      for (let fIdx = 0; fIdx < files.length; fIdx++) {
+        const file = files[fIdx];
+        if (onProgress) {
+          onProgress(`⏳ Membaca file ${fIdx + 1}/${files.length}: ${file.name}...`);
+        }
+        await new Promise(r => setTimeout(r, 30)); // Beri napas UI agar tidak freeze
+
         try {
           const arrayBuffer = await file.arrayBuffer();
           const zip = await JSZip.loadAsync(arrayBuffer);
 
-          // Baca sharedStrings.xml jika ada
+          // 1. Parse sharedStrings.xml
           const sharedStrings = [];
           if (zip.files["xl/sharedStrings.xml"]) {
             const ssText = await zip.files["xl/sharedStrings.xml"].async("string");
-            const parser = new DOMParser();
-            const xmlDoc = parser.parseFromString(ssText, "text/xml");
+            const xmlDoc = new DOMParser().parseFromString(ssText, "text/xml");
             const siNodes = xmlDoc.getElementsByTagName("si");
             for (let i = 0; i < siNodes.length; i++) {
               const tNodes = siNodes[i].getElementsByTagName("t");
               let combined = "";
-              for (let j = 0; j < tNodes.length; j++) {
-                combined += tNodes[j].textContent || "";
-              }
+              for (let j = 0; j < tNodes.length; j++) combined += tNodes[j].textContent || "";
               sharedStrings.push(combined);
             }
           }
 
-          // Baca sheet1.xml
+          // 2. Parse sheet1.xml
           const sheetFile = zip.files["xl/worksheets/sheet1.xml"];
           if (!sheetFile) continue;
           const sheetText = await sheetFile.async("string");
-          const parser = new DOMParser();
-          const sheetDoc = parser.parseFromString(sheetText, "text/xml");
+          const sheetDoc = new DOMParser().parseFromString(sheetText, "text/xml");
           const rowNodes = sheetDoc.getElementsByTagName("row");
 
-          let headers = [];
-          let tidIdx = -1, leaderIdx = -1, merchantIdx = -1, roIdx = -1;
+          let tidIdx = -1, leaderIdx = -1;
 
           for (let r = 0; r < rowNodes.length; r++) {
             const cNodes = rowNodes[r].getElementsByTagName("c");
@@ -502,42 +539,34 @@
               const vNode = cell.getElementsByTagName("v")[0];
               const isNode = cell.getElementsByTagName("t")[0];
               let val = "";
-              if (tAttr === "s" && vNode) {
-                val = sharedStrings[parseInt(vNode.textContent, 10)] || "";
-              } else if (tAttr === "inlineStr" && isNode) {
-                val = isNode.textContent || "";
-              } else if (vNode) {
-                val = vNode.textContent || "";
-              }
+              if (tAttr === "s" && vNode) val = sharedStrings[parseInt(vNode.textContent, 10)] || "";
+              else if (tAttr === "inlineStr" && isNode) val = isNode.textContent || "";
+              else if (vNode) val = vNode.textContent || "";
               rowVals[colIndex] = String(val).trim();
             }
 
             if (r === 0) {
-              headers = rowVals.map(h => (h || "").toLowerCase());
+              const headers = rowVals.map(h => (h || "").toLowerCase());
               tidIdx = headers.findIndex(h => h === "tid");
               leaderIdx = headers.findIndex(h => h === "leader");
-              merchantIdx = headers.findIndex(h => h.includes("merchant"));
-              roIdx = headers.findIndex(h => h.includes("regional"));
             } else if (tidIdx !== -1 && leaderIdx !== -1) {
               const tidClean = (rowVals[tidIdx] || "").replace(/[^0-9]/g, "");
               const leaderVal = rowVals[leaderIdx] || "";
               if (tidClean && leaderVal && leaderVal !== "-") {
-                tidLeaderMap[tidClean] = {
-                  leader: leaderVal,
-                  merchant: merchantIdx !== -1 ? (rowVals[merchantIdx] || "") : "",
-                  ro: roIdx !== -1 ? (rowVals[roIdx] || "") : ""
-                };
+                tidLeaderMap[tidClean] = leaderVal;
                 addedCount++;
               }
             }
           }
-          logMsg(`File MERi "${file.name}" selesai diproses.`);
+          logMsg(`File MERi "${file.name}" selesai (${addedCount.toLocaleString('id-ID')} baris diproses).`);
         } catch (err) {
-          logMsg(`Gagal membaca file MERi "${file.name}": ${err.message}`, true);
+          logMsg(`Gagal membaca "${file.name}": ${err.message}`, true);
         }
       }
 
-      localStorage.setItem("meri_tid_leader_map", JSON.stringify(tidLeaderMap));
+      if (onProgress) onProgress("💾 Menyimpan database ke penyimpanan lokal browser...");
+      await saveMapToIndexedDB(tidLeaderMap);
+
       localStorage.setItem("meri_db_uploaded_month", getCurrentYearMonthKey());
       document.getElementById("dbMonthTag").innerText = getCurrentYearMonthKey();
       updateLeaderDbUI();
@@ -545,7 +574,6 @@
     }
 
     function setupLeaderUploadEvents() {
-      // Modal Upload (Tanggal 5 Lock)
       const mDz = document.getElementById("modalLeaderDropZone");
       const mFi = document.getElementById("modalLeaderFileInput");
       mDz.addEventListener("click", () => mFi.click());
@@ -553,10 +581,9 @@
         if (e.target.files.length > 0) {
           const statusEl = document.getElementById("modalUploadStatus");
           statusEl.classList.remove("hidden");
-          statusEl.innerText = "⏳ Sedang mengekstrak database TID & Leader dari file MERi...";
-          await parseMeriExcelFiles(e.target.files);
+          await parseMeriExcelFiles(e.target.files, (msg) => { statusEl.innerText = msg; });
           const total = Object.keys(tidLeaderMap).length;
-          statusEl.innerText = `✅ Berhasil memuat total ${total.toLocaleString('id-ID')} TID ke Database Leader!`;
+          statusEl.innerText = `✅ Selesai! Total ${total.toLocaleString('id-ID')} TID berhasil tersimpan di Database Leader.`;
           const btn = document.getElementById("unlockAppBtn");
           btn.disabled = false;
           btn.className = "w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer transition-all shadow-lg";
@@ -564,7 +591,6 @@
         }
       });
 
-      // Sidebar Upload (Tambah/Update kapan saja)
       const sDz = document.getElementById("sideLeaderDropZone");
       const sFi = document.getElementById("sideLeaderFileInput");
       sDz.addEventListener("click", () => sFi.click());
@@ -582,8 +608,8 @@
       const tidClean = String(tidRaw || "").replace(/[^0-9]/g, "");
       if (tidClean && tidLeaderMap[tidClean]) {
         return {
-          ro: tidLeaderMap[tidClean].ro || provinsiRaw || "MERi DB",
-          leader: tidLeaderMap[tidClean].leader,
+          ro: provinsiRaw || kanwilRaw || "MERi DB",
+          leader: tidLeaderMap[tidClean],
           source: "MERi DB"
         };
       }
@@ -605,11 +631,9 @@
       ["excel", "report", "manual"].forEach(m => {
         document.getElementById("panel-" + m).classList.toggle("hidden", m !== mode);
         const btn = document.getElementById("tab-" + m);
-        if (m === mode) {
-          btn.className = "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20";
-        } else {
-          btn.className = "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white";
-        }
+        btn.className = m === mode
+          ? "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
+          : "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white";
       });
     }
 
@@ -673,7 +697,6 @@
             };
           });
 
-          // Masukkan tiket yang statusnya Done ke daftar Report Done
           const doneFromExcel = parsedExcelRows.filter(r => r.status.toLowerCase() === "done" || r.status.toLowerCase() === "selesai");
           mergeDoneTickets(doneFromExcel);
 
@@ -817,7 +840,7 @@
       tbody.innerHTML = doneTicketsList.map(item => {
         const isThermal = String(item.kendala || "").toLowerCase().includes("thermal");
         const isReported = reportedTids.has(String(item.tid));
-        const safeKendala = String(item.kendala || "").replace(/'/g, "\'").replace(/"/g, "&quot;");
+        const safeKendala = String(item.kendala || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
         return `
           <tr onclick="copyDoneReport('${item.tid}', '${safeKendala}')" class="cursor-pointer transition-colors ${isReported ? 'bg-slate-950/40 opacity-60 hover:opacity-100' : 'hover:bg-indigo-950/30'}">
@@ -936,14 +959,14 @@
       try {
         const tidMatch = rawChat.match(/\b\d{7,9}\b/) || rawChat.match(/\b\d{4}[-\s]?\d{4}\b/);
         const cleanTid = tidMatch ? tidMatch[0].replace(/[^0-9]/g, "") : "TID-MANUAL";
-        const meriInfo = tidLeaderMap[cleanTid];
+        const leaderFromDb = tidLeaderMap[cleanTid];
 
         const payloadToSheet = {
           kategori: kategori,
           tid: cleanTid,
-          merchant: (meriInfo && meriInfo.merchant) ? meriInfo.merchant : (rawChat.split(',')[0].slice(0, 40) || "Merchant EDC"),
+          merchant: rawChat.split(',')[0].slice(0, 40) || "Merchant EDC",
           kendala: rawChat || "Lampiran Foto EDC",
-          leader: manualLeader || (meriInfo ? meriInfo.leader : "Belum Terpetakan"),
+          leader: manualLeader || leaderFromDb || "Belum Terpetakan",
           pelapor: "Staf Toko"
         };
 
