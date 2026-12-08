@@ -21,34 +21,34 @@
     }
   </style>
 </head>
-<body class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-100 min-h-screen flex flex-col antialiased">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
 
   <!-- MANDATORY GATE MODAL: WAJIB UPLOAD DATABASE LEADER SETIAP TANGGAL 5 -->
-  <div id="date5LockModal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border-2 border-amber-500/80 rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl space-y-5">
+  <div id="date5LockModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-amber-400 rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl space-y-5">
       <div class="flex items-center gap-3.5">
-        <div class="p-3.5 bg-amber-500/20 border border-amber-500/40 rounded-2xl text-amber-400 text-2xl">🔒</div>
+        <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-amber-600 text-2xl">🔒</div>
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Pembaruan Wajib Bulanan (Tanggal 5)</span>
-          <h2 class="text-lg font-extrabold text-white mt-1">Upload Database Leader MERi Bulan Ini</h2>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Pembaruan Wajib Bulanan (Tanggal 5)</span>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-1">Upload Database Leader MERi Bulan Ini</h2>
         </div>
       </div>
 
-      <p class="text-xs text-slate-300 leading-relaxed">
-        Sistem mendeteksi tanggal hari ini sudah memasuki <strong>tanggal 5 atau lebih</strong> (<span id="lockCurrentMonthLabel" class="text-amber-400 font-bold"></span>), dan database pemetaan <strong>TID &rarr; Leader</strong> untuk bulan ini belum diperbarui. Aplikasi dikunci sementara hingga Anda mengunggah file Excel MERi terbaru.
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Sistem mendeteksi tanggal hari ini sudah memasuki <strong>tanggal 5 atau lebih</strong> (<span id="lockCurrentMonthLabel" class="text-amber-600 font-bold"></span>), dan database pemetaan <strong>TID &rarr; Leader</strong> untuk bulan ini belum diperbarui. Aplikasi dikunci sementara hingga Anda mengunggah file Excel MERi terbaru.
       </p>
 
-      <div id="modalLeaderDropZone" class="border-2 border-dashed border-amber-500/60 hover:border-amber-400 bg-slate-950/90 rounded-2xl p-6 text-center cursor-pointer transition-all">
+      <div id="modalLeaderDropZone" class="border-2 border-dashed border-amber-400 hover:border-amber-500 bg-amber-50/40 rounded-2xl p-6 text-center cursor-pointer transition-all">
         <div class="text-2xl mb-2">📂</div>
-        <p class="text-xs font-bold text-white">Klik atau Tarik Beberapa File Excel MERi Sekaligus ke Sini</p>
-        <p class="text-[11px] text-slate-400 mt-1">Contoh: <code class="text-amber-300">Ticket MERi (1-10000).xlsx</code>, <code class="text-amber-300">Ticket MERi (10001-20000).xlsx</code></p>
+        <p class="text-xs font-bold text-slate-800">Klik atau Tarik Beberapa File Excel MERi Sekaligus ke Sini</p>
+        <p class="text-[11px] text-slate-500 mt-1">Contoh: <code class="text-amber-700 font-semibold">Ticket MERi (1-10000).xlsx</code>, <code class="text-amber-700 font-semibold">Ticket MERi (10001-20000).xlsx</code></p>
         <input type="file" id="modalLeaderFileInput" class="hidden" accept=".xlsx, .xls, .csv" multiple>
       </div>
 
-      <div id="modalUploadStatus" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-emerald-400 font-semibold leading-relaxed"></div>
+      <div id="modalUploadStatus" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-700 font-semibold leading-relaxed"></div>
 
       <div class="flex justify-end gap-3 pt-2">
-        <button id="unlockAppBtn" onclick="unlockApplication()" disabled class="w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-slate-800 text-slate-500 cursor-not-allowed transition-all">
+        <button id="unlockAppBtn" onclick="unlockApplication()" disabled class="w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-slate-200 text-slate-400 cursor-not-allowed transition-all">
           Upload Minimal 1 File MERi untuk Membuka Aplikasi
         </button>
       </div>
@@ -56,27 +56,27 @@
   </div>
 
   <!-- Header -->
-  <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-40 px-6 py-4">
+  <header class="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-40 px-6 py-4 shadow-sm">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
       <div class="flex items-center gap-3.5">
-        <div class="p-3 bg-gradient-to-tr from-indigo-600 to-violet-600 rounded-2xl text-white shadow-lg shadow-indigo-500/25">
+        <div class="p-3 bg-gradient-to-tr from-indigo-600 to-violet-600 rounded-2xl text-white shadow-md shadow-indigo-500/20">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">EDC Command Center Pro</h1>
-            <span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-full">v4.3 LEADER KOTA</span>
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">EDC Command Center Pro</h1>
+            <span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full">v4.3 LEADER KOTA</span>
           </div>
-          <p class="text-xs text-slate-400">Batch Excel Harian • Database Leader MERi • Report Done 1-Klik • Input WA</p>
+          <p class="text-xs text-slate-500">Batch Excel Harian • Database Leader MERi • Report Done 1-Klik • Input WA</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <div id="dbLeaderBadge" class="text-xs bg-indigo-950/60 px-3.5 py-2 rounded-xl border border-indigo-700/50 text-indigo-300 font-semibold">
-          🗄️ DB Leader: <span id="dbLeaderCount" class="text-white font-bold">0</span> TID
+        <div id="dbLeaderBadge" class="text-xs bg-indigo-50 px-3.5 py-2 rounded-xl border border-indigo-200 text-indigo-700 font-semibold">
+          🗄️ DB Leader: <span id="dbLeaderCount" class="text-indigo-950 font-extrabold">0</span> TID
         </div>
-        <div id="liveClock" class="text-xs code-font bg-slate-900/90 px-3.5 py-2 rounded-xl border border-slate-800 text-emerald-300 font-semibold">
+        <div id="liveClock" class="text-xs code-font bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-300 text-emerald-700 font-bold">
           --:--:-- WIB
         </div>
       </div>
@@ -90,98 +90,98 @@
     <section class="lg:col-span-4 space-y-6">
       
       <!-- Card: Database Leader MERi (Multi-File Upload) -->
-      <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm relative overflow-hidden">
         <div class="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
         <div class="flex justify-between items-center mb-2.5">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
             <span>🗄️</span> Database Leader MERi (Tgl 5)
           </h2>
-          <span id="dbMonthTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">-</span>
+          <span id="dbMonthTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">-</span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
+        <p class="text-[11px] text-slate-600 leading-relaxed mb-3">
           Acuan utama pengisian Leader berdasarkan <strong>TID</strong> (mendukung ratusan ribu TID via IndexedDB). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO/Kota.
         </p>
 
-        <div id="sideLeaderDropZone" class="border border-dashed border-amber-500/50 hover:border-amber-400 bg-slate-950/80 rounded-xl p-3.5 text-center cursor-pointer transition-all mb-3">
-          <div class="text-xs font-bold text-amber-300">+ Upload / Update File Excel MERi</div>
-          <div class="text-[10px] text-slate-400 mt-0.5">Bisa pilih banyak file sekaligus (10001-20000, dst.)</div>
+        <div id="sideLeaderDropZone" class="border border-dashed border-amber-400 hover:border-amber-500 bg-amber-50/40 rounded-xl p-3.5 text-center cursor-pointer transition-all mb-3">
+          <div class="text-xs font-bold text-amber-700">+ Upload / Update File Excel MERi</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Bisa pilih banyak file sekaligus (10001-20000, dst.)</div>
           <input type="file" id="sideLeaderFileInput" class="hidden" accept=".xlsx, .xls, .csv" multiple>
         </div>
 
-        <div class="flex items-center justify-between text-[11px] bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-          <span class="text-slate-400">Tersimpan:</span>
+        <div class="flex items-center justify-between text-[11px] bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          <span class="text-slate-500">Tersimpan:</span>
           <div class="flex items-center gap-2">
-            <span id="sideLeaderCount" class="font-bold text-emerald-400">0 TID</span>
-            <button onclick="clearLeaderDatabase()" class="text-[10px] text-rose-400 hover:underline">Reset</button>
+            <span id="sideLeaderCount" class="font-bold text-emerald-700">0 TID</span>
+            <button onclick="clearLeaderDatabase()" class="text-[10px] text-rose-600 hover:underline font-semibold">Reset</button>
           </div>
         </div>
       </div>
 
       <!-- Tabel Fallback RO & Kota -> Team Leader -->
-      <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm relative overflow-hidden">
         <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2.5 flex items-center gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2.5 flex items-center gap-2">
           <span>🗺️</span> Fallback Area Kota/RO &rarr; Team Leader
         </h2>
-        <div class="overflow-y-auto max-h-56 rounded-xl border border-slate-800/90 bg-slate-950/80">
+        <div class="overflow-y-auto max-h-56 rounded-xl border border-slate-200 bg-white">
           <table class="w-full text-left text-[10px]">
-            <thead class="bg-slate-900 text-slate-400 border-b border-slate-800 sticky top-0">
+            <thead class="bg-slate-100 text-slate-600 border-b border-slate-200 sticky top-0">
               <tr>
                 <th class="py-1.5 px-2.5 font-bold">RO</th>
                 <th class="py-1.5 px-2.5 font-bold">Team Leader</th>
                 <th class="py-1.5 px-2.5 font-bold">Area Kota</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800/70 text-slate-300">
-              <tr><td class="py-1 px-2.5">Bali-Nusra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Arif Novri Rahmad</td><td class="py-1 px-2.5">Kota Denpasar</td></tr>
-              <tr><td class="py-1 px-2.5">Bali-Nusra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Muhammad Rizqie Maldini</td><td class="py-1 px-2.5">Nusra</td></tr>
-              <tr><td class="py-1 px-2.5">Bali-Nusra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">I Gede Budhi Sanjaya</td><td class="py-1 px-2.5">Kab Badung</td></tr>
-              <tr><td class="py-1 px-2.5">DIY &amp; Jateng</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Sigit Novianto</td><td class="py-1 px-2.5">Jogja</td></tr>
-              <tr><td class="py-1 px-2.5">DIY &amp; Jateng</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Andri Kurniawan</td><td class="py-1 px-2.5">Solo</td></tr>
-              <tr><td class="py-1 px-2.5">DIY &amp; Jateng</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Ricky Mahendra</td><td class="py-1 px-2.5">Semarang</td></tr>
-              <tr><td class="py-1 px-2.5">Jakarta</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Muhammad Fazri</td><td class="py-1 px-2.5">Jakbar, Tangerang, Tangsel</td></tr>
-              <tr><td class="py-1 px-2.5">Jakarta</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Rizky Ramadhan</td><td class="py-1 px-2.5">Jaksel, Jakpus, Jakut</td></tr>
-              <tr><td class="py-1 px-2.5">Jakarta</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Fajar Gunawan</td><td class="py-1 px-2.5">Depok, Jaktim, Bogor, Bekasi</td></tr>
-              <tr><td class="py-1 px-2.5">Jawa Barat</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Muhammad Ichsan</td><td class="py-1 px-2.5">Karawang, Tasik, Purwakarta</td></tr>
-              <tr><td class="py-1 px-2.5">Jawa Barat</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Abdul Aziz Alim</td><td class="py-1 px-2.5">Kota Bandung</td></tr>
-              <tr><td class="py-1 px-2.5">Jawa Barat</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Lefridayana Ashendra Putra</td><td class="py-1 px-2.5">Cianjur, Sukabumi, Kab Bandung</td></tr>
-              <tr><td class="py-1 px-2.5">Jawa Timur</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Bagus Febrianto Pamungkas</td><td class="py-1 px-2.5">Malang</td></tr>
-              <tr><td class="py-1 px-2.5">Jawa Timur</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Setiawan</td><td class="py-1 px-2.5">Surabaya</td></tr>
-              <tr><td class="py-1 px-2.5">Kalimantan</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Ahmad Syarifullah</td><td class="py-1 px-2.5">Pontianak</td></tr>
-              <tr><td class="py-1 px-2.5">Kalimantan</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Rizki Mutia Anggraini</td><td class="py-1 px-2.5">Samarinda</td></tr>
-              <tr><td class="py-1 px-2.5">Sulampapua</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Andika</td><td class="py-1 px-2.5">Makassar</td></tr>
-              <tr><td class="py-1 px-2.5">Sulampapua</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Riyan Ibrahim Muda</td><td class="py-1 px-2.5">Manado</td></tr>
-              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Hardadi Fajar Nur Hendro</td><td class="py-1 px-2.5">Lampung</td></tr>
-              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Syuref Mahasra</td><td class="py-1 px-2.5">Padang</td></tr>
-              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Angga Afriansyah</td><td class="py-1 px-2.5">Palembang</td></tr>
-              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Toya Muthia Septinabilla</td><td class="py-1 px-2.5">Pekanbaru</td></tr>
-              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-300 font-semibold">Bayu Aditama</td><td class="py-1 px-2.5">Medan</td></tr>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr><td class="py-1 px-2.5">Bali-Nusra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Arif Novri Rahmad</td><td class="py-1 px-2.5">Kota Denpasar</td></tr>
+              <tr><td class="py-1 px-2.5">Bali-Nusra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Muhammad Rizqie Maldini</td><td class="py-1 px-2.5">Nusra</td></tr>
+              <tr><td class="py-1 px-2.5">Bali-Nusra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">I Gede Budhi Sanjaya</td><td class="py-1 px-2.5">Kab Badung</td></tr>
+              <tr><td class="py-1 px-2.5">DIY &amp; Jateng</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Sigit Novianto</td><td class="py-1 px-2.5">Jogja</td></tr>
+              <tr><td class="py-1 px-2.5">DIY &amp; Jateng</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Andri Kurniawan</td><td class="py-1 px-2.5">Solo</td></tr>
+              <tr><td class="py-1 px-2.5">DIY &amp; Jateng</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Ricky Mahendra</td><td class="py-1 px-2.5">Semarang</td></tr>
+              <tr><td class="py-1 px-2.5">Jakarta</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Muhammad Fazri</td><td class="py-1 px-2.5">Jakbar, Tangerang, Tangsel</td></tr>
+              <tr><td class="py-1 px-2.5">Jakarta</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Rizky Ramadhan</td><td class="py-1 px-2.5">Jaksel, Jakpus, Jakut</td></tr>
+              <tr><td class="py-1 px-2.5">Jakarta</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Fajar Gunawan</td><td class="py-1 px-2.5">Depok, Jaktim, Bogor, Bekasi</td></tr>
+              <tr><td class="py-1 px-2.5">Jawa Barat</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Muhammad Ichsan</td><td class="py-1 px-2.5">Karawang, Tasik, Purwakarta</td></tr>
+              <tr><td class="py-1 px-2.5">Jawa Barat</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Abdul Aziz Alim</td><td class="py-1 px-2.5">Kota Bandung</td></tr>
+              <tr><td class="py-1 px-2.5">Jawa Barat</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Lefridayana Ashendra Putra</td><td class="py-1 px-2.5">Cianjur, Sukabumi, Kab Bandung</td></tr>
+              <tr><td class="py-1 px-2.5">Jawa Timur</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Bagus Febrianto Pamungkas</td><td class="py-1 px-2.5">Malang</td></tr>
+              <tr><td class="py-1 px-2.5">Jawa Timur</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Setiawan</td><td class="py-1 px-2.5">Surabaya</td></tr>
+              <tr><td class="py-1 px-2.5">Kalimantan</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Ahmad Syarifullah</td><td class="py-1 px-2.5">Pontianak</td></tr>
+              <tr><td class="py-1 px-2.5">Kalimantan</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Rizki Mutia Anggraini</td><td class="py-1 px-2.5">Samarinda</td></tr>
+              <tr><td class="py-1 px-2.5">Sulampapua</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Andika</td><td class="py-1 px-2.5">Makassar</td></tr>
+              <tr><td class="py-1 px-2.5">Sulampapua</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Riyan Ibrahim Muda</td><td class="py-1 px-2.5">Manado</td></tr>
+              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Hardadi Fajar Nur Hendro</td><td class="py-1 px-2.5">Lampung</td></tr>
+              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Syuref Mahasra</td><td class="py-1 px-2.5">Padang</td></tr>
+              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Angga Afriansyah</td><td class="py-1 px-2.5">Palembang</td></tr>
+              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Toya Muthia Septinabilla</td><td class="py-1 px-2.5">Pekanbaru</td></tr>
+              <tr><td class="py-1 px-2.5">Sumatra</td><td class="py-1 px-2.5 text-indigo-700 font-semibold">Bayu Aditama</td><td class="py-1 px-2.5">Medan</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <!-- Koneksi Google Sheets -->
-      <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm relative overflow-hidden">
         <div class="absolute top-0 left-0 w-1 h-full bg-indigo-500"></div>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">Endpoint Google Sheets</h2>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-2.5">Endpoint Google Sheets</h2>
         <div class="space-y-2.5">
-          <input type="password" id="webAppUrl" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-300 code-font focus:outline-none focus:border-indigo-500">
+          <input type="password" id="webAppUrl" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 code-font focus:outline-none focus:border-indigo-500">
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2 rounded-xl transition-all">Simpan URL</button>
-            <button onclick="testConnection()" class="bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold py-2 rounded-xl transition-all">Tes Ping</button>
+            <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 rounded-xl transition-all">Simpan URL</button>
+            <button onclick="testConnection()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold py-2 rounded-xl transition-all">Tes Ping</button>
           </div>
         </div>
       </div>
 
       <!-- System Console Log -->
-      <div class="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-slate-900 pb-2 mb-2">
-          <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">System Console Log</span>
-          <button onclick="clearLogs()" class="text-[10px] text-slate-500 hover:text-rose-400 font-semibold">Clear</button>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-2">
+          <span class="text-[11px] font-bold tracking-wider text-slate-600 uppercase">System Console Log</span>
+          <button onclick="clearLogs()" class="text-[10px] text-slate-500 hover:text-rose-600 font-semibold">Clear</button>
         </div>
-        <div id="debugConsole" class="code-font bg-slate-950 rounded-xl h-32 overflow-y-auto text-[11px] text-emerald-400/95 p-2.5 space-y-1 border border-slate-900">
-          <div class="text-slate-500">[System] Command Center v4.1 siap digunakan.</div>
+        <div id="debugConsole" class="code-font bg-slate-50 rounded-xl h-32 overflow-y-auto text-[11px] text-emerald-700 p-2.5 space-y-1 border border-slate-200">
+          <div class="text-slate-500">[System] Command Center v4.3 siap digunakan.</div>
         </div>
       </div>
     </section>
@@ -190,92 +190,92 @@
     <section class="lg:col-span-8 space-y-6">
       
       <!-- Navigation Tabs -->
-      <div class="grid grid-cols-3 p-1.5 bg-slate-950/85 border border-slate-800/80 rounded-2xl gap-1.5">
-        <button onclick="switchMode('excel')" id="tab-excel" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
+      <div class="grid grid-cols-3 p-1.5 bg-white border border-slate-200 rounded-2xl gap-1.5 shadow-sm">
+        <button onclick="switchMode('excel')" id="tab-excel" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm">
           <span>📊</span> Batch Excel Harian
         </button>
-        <button onclick="switchMode('report')" id="tab-report" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white">
+        <button onclick="switchMode('report')" id="tab-report" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
           <span>✅</span> Report Done (<span id="doneBadgeCount">0</span>)
         </button>
-        <button onclick="switchMode('manual')" id="tab-manual" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white">
+        <button onclick="switchMode('manual')" id="tab-manual" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
           <span>💬</span> Input Manual WA
         </button>
       </div>
 
       <!-- PANEL 1: IMPORT BATCH EXCEL -->
-      <div id="panel-excel" class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-4">
+      <div id="panel-excel" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200 pb-4">
           <div>
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <span class="w-2 h-4 bg-emerald-500 rounded-sm"></span>
               Upload File Excel Laporan Tiket Harian
             </h2>
-            <p class="text-xs text-slate-400">Fokus pada <strong>Start SLA</strong> &amp; <strong>End SLA</strong> asli Excel. Tiket <strong>Done</strong> otomatis ter-update &amp; masuk ke tab <strong>Report Done</strong>.</p>
+            <p class="text-xs text-slate-500">Fokus pada <strong>Start SLA</strong> &amp; <strong>End SLA</strong> asli Excel. Tiket <strong>Done</strong> otomatis ter-update &amp; masuk ke tab <strong>Report Done</strong>.</p>
           </div>
-          <button onclick="resetExcelBatch()" class="text-xs text-slate-400 hover:text-white border border-slate-800 px-3 py-1.5 rounded-lg">Reset File</button>
+          <button onclick="resetExcelBatch()" class="text-xs text-slate-600 hover:text-slate-900 border border-slate-300 bg-slate-50 px-3 py-1.5 rounded-lg">Reset File</button>
         </div>
 
-        <div id="excelDropZone" class="border-2 border-dashed border-emerald-700/50 hover:border-emerald-400 bg-slate-950/80 rounded-2xl p-6 text-center cursor-pointer transition-all">
+        <div id="excelDropZone" class="border-2 border-dashed border-emerald-400 hover:border-emerald-500 bg-emerald-50/30 rounded-2xl p-6 text-center cursor-pointer transition-all">
           <div class="text-2xl mb-2">📥</div>
-          <p class="text-sm font-bold text-slate-200">Klik atau Tarik File Excel (<code class="text-emerald-400">laporan_tiket_*.xlsx</code>) ke Sini</p>
+          <p class="text-sm font-bold text-slate-800">Klik atau Tarik File Excel (<code class="text-emerald-700">laporan_tiket_*.xlsx</code>) ke Sini</p>
           <p class="text-xs text-slate-500 mt-1">Otomatis memetakan Leader via Database MERi (TID) + Fallback Wilayah RO</p>
           <input type="file" id="excelFileInput" class="hidden" accept=".xlsx, .xls, .csv">
         </div>
 
         <div id="excelPreviewContainer" class="hidden space-y-4">
-          <div class="flex flex-wrap justify-between items-center gap-3 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
             <div class="flex items-center gap-2">
-              <span class="font-bold text-emerald-400" id="excelFileName">file.xlsx</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold" id="excelOpenSummary">0 On Progress</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 font-semibold" id="excelPendingSummary">0 Pending</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold" id="excelDoneSummary">0 Done</span>
+              <span class="font-bold text-emerald-700" id="excelFileName">file.xlsx</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold" id="excelOpenSummary">0 On Progress</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 font-semibold" id="excelPendingSummary">0 Pending</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold" id="excelDoneSummary">0 Done</span>
             </div>
-            <span class="text-[11px] text-slate-400">Semua baris akan disinkronkan ke Google Sheets</span>
+            <span class="text-[11px] text-slate-500">Semua baris akan disinkronkan ke Google Sheets</span>
           </div>
 
-          <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-800 bg-slate-950/70">
+          <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-200 bg-white">
             <table class="w-full text-left border-collapse text-xs">
-              <thead class="bg-slate-900 text-slate-400 sticky top-0 border-b border-slate-800">
+              <thead class="bg-slate-100 text-slate-600 sticky top-0 border-b border-slate-200">
                 <tr>
                   <th class="p-3 font-bold">Channel</th>
                   <th class="p-3 font-bold">Tiket ID</th>
                   <th class="p-3 font-bold">TID</th>
                   <th class="p-3 font-bold">Merchant</th>
-                  <th class="p-3 font-bold text-emerald-400">Leader (MERi/RO)</th>
+                  <th class="p-3 font-bold text-emerald-700">Leader (MERi/RO)</th>
                   <th class="p-3 font-bold">Start SLA (Excel)</th>
                   <th class="p-3 font-bold">End SLA (Excel)</th>
                   <th class="p-3 font-bold">Status</th>
                 </tr>
               </thead>
-              <tbody id="excelPreviewBody" class="divide-y divide-slate-800/70"></tbody>
+              <tbody id="excelPreviewBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
 
-          <button id="sendBatchBtn" onclick="sendExcelBatch()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold py-4 px-6 rounded-xl transition-all shadow-lg shadow-emerald-600/20 text-xs uppercase tracking-wider hover-scale">
+          <button id="sendBatchBtn" onclick="sendExcelBatch()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold py-4 px-6 rounded-xl transition-all shadow-md text-xs uppercase tracking-wider hover-scale">
             🚀 SINKRONKAN BATCH EXCEL KE SHEETS &amp; SLA MONITOR
           </button>
         </div>
       </div>
       <!-- PANEL 2: REPORT TIKET DONE (1-KLIK COPY PER TID - KHUSUS WHATSAPP) -->
-      <div id="panel-report" class="hidden bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-4">
+      <div id="panel-report" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200 pb-4">
           <div>
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <span class="w-2 h-4 bg-sky-500 rounded-sm"></span>
               Daftar Report Kendala Selesai (Khusus Channel WhatsApp)
             </h2>
-            <p class="text-xs text-slate-400">Hanya menampilkan tiket <strong>Done</strong> dari channel <strong>WhatsApp</strong>. Klik baris/tombol <strong>Report</strong> pada TID untuk menyalin otomatis laporan tindak lanjut.</p>
+            <p class="text-xs text-slate-500">Hanya menampilkan tiket <strong>Done</strong> dari channel <strong>WhatsApp</strong>. Klik baris/tombol <strong>Report</strong> pada TID untuk menyalin otomatis laporan tindak lanjut.</p>
           </div>
           <div class="flex gap-2">
-            <button onclick="syncDoneFromSheets()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl transition-all">
+            <button onclick="syncDoneFromSheets()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
               🔄 Tarik Data Done dari Sheets
             </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+            <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
               <tr>
                 <th class="p-3.5 font-bold">TID (Klik untuk Copy)</th>
                 <th class="p-3.5 font-bold">Channel</th>
@@ -285,7 +285,7 @@
                 <th class="p-3.5 font-bold text-right">Aksi Report</th>
               </tr>
             </thead>
-            <tbody id="doneReportTableBody" class="divide-y divide-slate-800/70">
+            <tbody id="doneReportTableBody" class="divide-y divide-slate-100">
               <tr>
                 <td colspan="6" class="p-8 text-center text-slate-500">Belum ada tiket WhatsApp berstatus Done. Upload Batch Excel atau klik "Tarik Data Done dari Sheets".</td>
               </tr>
@@ -295,58 +295,58 @@
       </div>
 
       <!-- PANEL 3: INPUT MANUAL CHAT WA -->
-      <div id="panel-manual" class="hidden bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
-        <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+      <div id="panel-manual" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-4">
           <div>
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <span class="w-2 h-4 bg-indigo-500 rounded-sm"></span>
               Input Satuan via Chat WhatsApp &amp; Foto EDC
             </h2>
-            <p class="text-xs text-slate-400">Nama Leader otomatis terisi begitu TID ditemukan di Database MERi atau wilayah RO terdeteksi.</p>
+            <p class="text-xs text-slate-500">Nama Leader otomatis terisi begitu TID ditemukan di Database MERi atau wilayah RO terdeteksi.</p>
           </div>
-          <button onclick="clearAllInputs()" class="text-xs text-slate-400 hover:text-white border border-slate-800 px-3 py-1.5 rounded-lg">Reset Form</button>
+          <button onclick="clearAllInputs()" class="text-xs text-slate-600 hover:text-slate-900 border border-slate-300 bg-slate-50 px-3 py-1.5 rounded-lg">Reset Form</button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
-            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Kategori Tiket:</label>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">Kategori Tiket:</label>
             <div class="grid grid-cols-2 gap-2">
               <label class="cursor-pointer">
                 <input type="radio" name="ticketCategory" value="CM" checked class="peer sr-only">
-                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-900/50 text-xs font-bold text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white">🔧 CM (3/6/12 Jam)</div>
+                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600">🔧 CM (3/6/12 Jam)</div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="ticketCategory" value="SM" class="peer sr-only">
-                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-900/50 text-xs font-bold text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white">🛠️ SM (5/6/12 Jam)</div>
+                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600">🛠️ SM (5/6/12 Jam)</div>
               </label>
             </div>
           </div>
 
-          <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
             <div class="flex justify-between items-center mb-1.5">
-              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Leader (Auto-Fill dari TID/RO):</label>
-              <span id="autoLeaderSourceBadge" class="text-[10px] font-mono text-emerald-400">Menunggu TID...</span>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Leader (Auto-Fill dari TID/RO):</label>
+              <span id="autoLeaderSourceBadge" class="text-[10px] font-mono text-emerald-700 font-semibold">Menunggu TID...</span>
             </div>
-            <input type="text" id="manualLeaderInput" placeholder="Otomatis terisi saat chat/TID diketik..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-emerald-300 font-bold focus:outline-none">
+            <input type="text" id="manualLeaderInput" placeholder="Otomatis terisi saat chat/TID diketik..." class="w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-emerald-700 font-bold focus:outline-none">
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Salinan Chat WhatsApp:</label>
-            <textarea id="rawChatInput" oninput="handleManualChatTyping()" class="w-full min-h-[170px] bg-slate-950/90 border border-slate-800 focus:border-indigo-500 rounded-xl p-3.5 text-xs text-slate-100 focus:outline-none leading-relaxed" 
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Salinan Chat WhatsApp:</label>
+            <textarea id="rawChatInput" oninput="handleManualChatTyping()" class="w-full min-h-[170px] bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl p-3.5 text-xs text-slate-800 focus:outline-none leading-relaxed" 
                       placeholder="Tempel chat di sini... Contoh: 'Toko Indah Mart, TID 15188850 kendala mati total. Pelapor Mbak Lia (+62812-9900-1122)'"></textarea>
           </div>
           <div class="flex flex-col">
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Foto Mesin EDC (Opsional):</label>
-            <div id="imageDropZone" class="flex-1 min-h-[170px] border-2 border-dashed border-slate-800 hover:border-indigo-500/60 bg-slate-950/90 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer relative overflow-hidden">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Mesin EDC (Opsional):</label>
+            <div id="imageDropZone" class="flex-1 min-h-[170px] border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer relative overflow-hidden">
               <div id="scannerLine" class="scan-line hidden"></div>
               <div id="dropZoneDefault" class="text-center space-y-2 pointer-events-none">
-                <div class="p-2.5 bg-slate-900 rounded-full inline-block text-indigo-400">📷</div>
-                <p class="text-xs text-slate-300 font-semibold">Klik, Tarik Gambar, atau Paste (Ctrl+V)</p>
+                <div class="p-2.5 bg-white border border-slate-200 rounded-full inline-block text-indigo-600">📷</div>
+                <p class="text-xs text-slate-600 font-semibold">Klik, Tarik Gambar, atau Paste (Ctrl+V)</p>
               </div>
               <div id="dropZonePreview" class="hidden w-full h-full flex flex-col items-center justify-center relative">
-                <img id="imagePreviewImg" class="max-h-[150px] rounded-lg object-contain border border-slate-800" src="" alt="Preview">
+                <img id="imagePreviewImg" class="max-h-[150px] rounded-lg object-contain border border-slate-300" src="" alt="Preview">
                 <button onclick="removeImage(event)" class="absolute top-1 right-1 bg-rose-600 text-white p-1.5 rounded-full text-xs" type="button">✕</button>
               </div>
               <input type="file" id="imageFileInput" class="hidden" accept="image/*">
@@ -354,7 +354,7 @@
           </div>
         </div>
 
-        <button id="processBtn" onclick="processChat()" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-lg shadow-indigo-600/20 text-xs uppercase tracking-wider">
+        <button id="processBtn" onclick="processChat()" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-md text-xs uppercase tracking-wider">
           EKSTRAK &amp; KIRIM TIKET SATUAN KE SHEETS
         </button>
       </div>
@@ -362,7 +362,7 @@
     </section>
   </main>
 
-  <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-950 border border-slate-800 text-slate-100 px-5 py-3.5 rounded-xl text-xs shadow-2xl z-50 pointer-events-none"></div>
+  <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 bg-white border border-slate-300 text-slate-800 px-5 py-3.5 rounded-xl text-xs shadow-xl z-50 pointer-events-none"></div>
 
   <script>
     const defaultWebAppUrl = "https://script.google.com/macros/s/AKfycbyxsqgX8ISMKFxqajNODzXth_IhPGaigE3uIzJZo0xW0wuU0NaEQEcbBd51iCYgavCRaQ/exec";
@@ -452,7 +452,7 @@
     function logMsg(msg, isError = false) {
       const c = document.getElementById("debugConsole");
       const time = new Date().toLocaleTimeString('id-ID');
-      c.innerHTML += `<div class="${isError ? 'text-rose-400' : 'text-emerald-400'}">[${time}] ${msg}</div>`;
+      c.innerHTML += `<div class="${isError ? 'text-rose-600' : 'text-emerald-700'}">[${time}] ${msg}</div>`;
       c.scrollTop = c.scrollHeight;
     }
 
@@ -463,7 +463,7 @@
     function showToast(msg, isError = false) {
       const t = document.getElementById("toast");
       t.innerText = (isError ? "🔴 " : "🟢 ") + msg;
-      t.className = `fixed bottom-6 right-6 transform translate-y-0 opacity-100 transition-all duration-300 bg-slate-950 border ${isError ? 'border-rose-700' : 'border-emerald-700'} text-slate-100 px-5 py-3.5 rounded-xl text-xs shadow-2xl z-50`;
+      t.className = `fixed bottom-6 right-6 transform translate-y-0 opacity-100 transition-all duration-300 bg-white border ${isError ? 'border-rose-400 text-rose-800' : 'border-emerald-400 text-emerald-800'} px-5 py-3.5 rounded-xl text-xs font-semibold shadow-xl z-50`;
       setTimeout(() => { t.classList.add("translate-y-20", "opacity-0"); }, 4500);
     }
 
@@ -690,8 +690,8 @@
         document.getElementById("panel-" + m).classList.toggle("hidden", m !== mode);
         const btn = document.getElementById("tab-" + m);
         btn.className = m === mode
-          ? "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
-          : "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+          ? "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm"
+          : "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900";
       });
     }
 
@@ -795,11 +795,11 @@
       const val = String(ch || "MERi").trim();
       const low = val.toLowerCase();
       if (low.includes("wa") || low.includes("whatsapp")) {
-        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">WhatsApp</span>`;
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">WhatsApp</span>`;
       } else if (low.includes("qiscus")) {
-        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">Qiscus</span>`;
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Qiscus</span>`;
       }
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">${val}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">${val}</span>`;
     }
 
     function renderExcelPreview() {
@@ -812,19 +812,19 @@
 
       const tbody = document.getElementById("excelPreviewBody");
       tbody.innerHTML = parsedExcelRows.map(r => {
-        let badgeCls = "bg-amber-500/15 text-amber-400 border border-amber-500/30";
-        if (r.status === "DONE") badgeCls = "bg-emerald-950 text-emerald-400 border border-emerald-700";
-        else if (r.status === "PENDING") badgeCls = "bg-purple-950 text-purple-300 border border-purple-700";
+        let badgeCls = "bg-amber-50 text-amber-700 border border-amber-200";
+        if (r.status === "DONE") badgeCls = "bg-emerald-50 text-emerald-700 border border-emerald-200";
+        else if (r.status === "PENDING") badgeCls = "bg-purple-50 text-purple-700 border border-purple-200";
 
         return `
-          <tr class="hover:bg-slate-900/60">
+          <tr class="hover:bg-slate-50">
             <td class="p-3">${getChannelBadgeHtml(r.channel)}</td>
-            <td class="p-3 code-font text-slate-300">${r.ticketId}</td>
-            <td class="p-3 code-font text-indigo-400 font-bold">${r.tid}</td>
-            <td class="p-3 font-semibold text-white">${r.merchant}</td>
-            <td class="p-3 font-bold text-emerald-400">${r.leader} <span class="text-[9px] text-slate-500">(${r.source})</span></td>
-            <td class="p-3 code-font text-[11px] text-slate-300">${r.startSla}</td>
-            <td class="p-3 code-font text-[11px] text-amber-300">${r.endSla}</td>
+            <td class="p-3 code-font text-slate-700">${r.ticketId}</td>
+            <td class="p-3 code-font text-indigo-600 font-bold">${r.tid}</td>
+            <td class="p-3 font-semibold text-slate-900">${r.merchant}</td>
+            <td class="p-3 font-bold text-emerald-700">${r.leader} <span class="text-[9px] text-slate-500">(${r.source})</span></td>
+            <td class="p-3 code-font text-[11px] text-slate-600">${r.startSla}</td>
+            <td class="p-3 code-font text-[11px] text-amber-700">${r.endSla}</td>
             <td class="p-3">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">
                 ${r.status}
@@ -946,18 +946,18 @@
         const safeKendala = String(item.kendala || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
         return `
-          <tr onclick="copyDoneReport('${item.tid}', '${safeKendala}')" class="cursor-pointer transition-colors ${isReported ? 'bg-slate-950/40 opacity-60 hover:opacity-100' : 'hover:bg-indigo-950/30'}">
-            <td class="p-3.5 code-font font-extrabold text-indigo-400">${item.tid}</td>
+          <tr onclick="copyDoneReport('${item.tid}', '${safeKendala}')" class="cursor-pointer transition-colors ${isReported ? 'bg-slate-50 opacity-70 hover:opacity-100' : 'hover:bg-indigo-50/60'}">
+            <td class="p-3.5 code-font font-extrabold text-indigo-600">${item.tid}</td>
             <td class="p-3.5">${getChannelBadgeHtml(item.channel || "WhatsApp")}</td>
-            <td class="p-3.5 font-semibold text-white">${item.merchant}</td>
-            <td class="p-3.5 text-slate-300 max-w-xs truncate" title="${item.kendala}">${item.kendala}</td>
+            <td class="p-3.5 font-semibold text-slate-900">${item.merchant}</td>
+            <td class="p-3.5 text-slate-600 max-w-xs truncate" title="${item.kendala}">${item.kendala}</td>
             <td class="p-3.5">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isThermal ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'}">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isThermal ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}">
                 ${isThermal ? '🧾 Supply Thermal' : '🔧 Kendala Teknis'}
               </span>
             </td>
             <td class="p-3.5 text-right">
-              <button type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${isReported ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">
+              <button type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${isReported ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}">
                 ${isReported ? '✓ Sudah Di-report' : '📋 Copy Report'}
               </button>
             </td>
