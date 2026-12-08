@@ -99,8 +99,24 @@
           <span id="dbMonthTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">-</span>
         </div>
         <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
-          Acuan utama pengisian Leader berdasarkan <strong>TID</strong> (mendukung ratusan ribu TID via IndexedDB). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO.
+          Acuan utama pengisian Leader berdasarkan <strong>TID</strong> (mendukung ratusan ribu TID via IndexedDB). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO/Kota.
         </p>
+
+        <div id="sideLeaderDropZone" class="border border-dashed border-amber-500/50 hover:border-amber-400 bg-slate-950/80 rounded-xl p-3.5 text-center cursor-pointer transition-all mb-3">
+          <div class="text-xs font-bold text-amber-300">+ Upload / Update File Excel MERi</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Bisa pilih banyak file sekaligus (10001-20000, dst.)</div>
+          <input type="file" id="sideLeaderFileInput" class="hidden" accept=".xlsx, .xls, .csv" multiple>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
+          <span class="text-slate-400">Tersimpan:</span>
+          <div class="flex items-center gap-2">
+            <span id="sideLeaderCount" class="font-bold text-emerald-400">0 TID</span>
+            <button onclick="clearLeaderDatabase()" class="text-[10px] text-rose-400 hover:underline">Reset</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Tabel Fallback RO & Kota -> Team Leader -->
       <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
         <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
@@ -572,6 +588,46 @@
       document.getElementById("dbMonthTag").innerText = getCurrentYearMonthKey();
       updateLeaderDbUI();
       return addedCount;
+    }
+
+    function setupLeaderUploadEvents() {
+      // 1. Upload di Modal Kunci Tanggal 5
+      const modalDz = document.getElementById("modalLeaderDropZone");
+      const modalFi = document.getElementById("modalLeaderFileInput");
+      const modalStatus = document.getElementById("modalUploadStatus");
+      const unlockBtn = document.getElementById("unlockAppBtn");
+
+      modalDz.addEventListener("click", () => modalFi.click());
+      modalFi.addEventListener("change", async (e) => {
+        if (!e.target.files.length) return;
+        modalStatus.classList.remove("hidden");
+        modalStatus.innerText = "⏳ Menyiapkan ekstraksi database TID & Leader...";
+        await parseMeriExcelFiles(e.target.files, (progressMsg) => {
+          modalStatus.innerText = progressMsg;
+        });
+        const total = Object.keys(tidLeaderMap).length;
+        modalStatus.innerText = `✅ Selesai! Total ${total.toLocaleString('id-ID')} TID berhasil tersimpan di Database Leader.`;
+        unlockBtn.disabled = false;
+        unlockBtn.className = "w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 cursor-pointer transition-all";
+        unlockBtn.innerText = "🔓 BUKA & JALANKAN APLIKASI SEKARANG";
+      });
+
+      // 2. Upload di Sidebar Kiri
+      const sideDz = document.getElementById("sideLeaderDropZone");
+      const sideFi = document.getElementById("sideLeaderFileInput");
+      sideDz.addEventListener("click", () => sideFi.click());
+      sideFi.addEventListener("change", async (e) => {
+        if (!e.target.files.length) return;
+        showToast("Membaca file Excel MERi...");
+        await parseMeriExcelFiles(e.target.files, (progressMsg) => {
+          document.getElementById("sideLeaderCount").innerText = "Memproses...";
+        });
+        updateLeaderDbUI();
+        const total = Object.keys(tidLeaderMap).length;
+        showToast(`Database Leader diperbarui! Total ${total.toLocaleString('id-ID')} TID.`);
+      });
+    }
+
     // --- PEMETAAN LEADER: PRIORITAS 1 = DB MERI (TID), PRIORITAS 2 = KOTA / WILAYAH RO TERBARU ---
     function resolveROAndLeader(tidRaw, provinsiRaw, kanwilRaw, alamatRaw = "") {
       const tidClean = String(tidRaw || "").replace(/[^0-9]/g, "");
