@@ -237,6 +237,7 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead class="bg-slate-900 text-slate-400 sticky top-0 border-b border-slate-800">
                 <tr>
+                  <th class="p-3 font-bold">Channel</th>
                   <th class="p-3 font-bold">Tiket ID</th>
                   <th class="p-3 font-bold">TID</th>
                   <th class="p-3 font-bold">Merchant</th>
@@ -255,16 +256,15 @@
           </button>
         </div>
       </div>
-
-      <!-- PANEL 2: REPORT TIKET DONE (1-KLIK COPY PER TID) -->
+      <!-- PANEL 2: REPORT TIKET DONE (1-KLIK COPY PER TID - KHUSUS WHATSAPP) -->
       <div id="panel-report" class="hidden bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-4">
           <div>
             <h2 class="text-base font-bold text-white flex items-center gap-2">
               <span class="w-2 h-4 bg-sky-500 rounded-sm"></span>
-              Daftar Report Kendala Selesai (Done)
+              Daftar Report Kendala Selesai (Khusus Channel WhatsApp)
             </h2>
-            <p class="text-xs text-slate-400">Klik baris/tombol <strong>Report</strong> pada TID untuk menyalin otomatis laporan tindak lanjut (Teknis vs Thermal) sesuai jam saat ini.</p>
+            <p class="text-xs text-slate-400">Hanya menampilkan tiket <strong>Done</strong> dari channel <strong>WhatsApp</strong>. Klik baris/tombol <strong>Report</strong> pada TID untuk menyalin otomatis laporan tindak lanjut.</p>
           </div>
           <div class="flex gap-2">
             <button onclick="syncDoneFromSheets()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl transition-all">
@@ -278,6 +278,7 @@
             <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
               <tr>
                 <th class="p-3.5 font-bold">TID (Klik untuk Copy)</th>
+                <th class="p-3.5 font-bold">Channel</th>
                 <th class="p-3.5 font-bold">Merchant</th>
                 <th class="p-3.5 font-bold">Jenis Kendala</th>
                 <th class="p-3.5 font-bold">Tipe Template</th>
@@ -286,7 +287,7 @@
             </thead>
             <tbody id="doneReportTableBody" class="divide-y divide-slate-800/70">
               <tr>
-                <td colspan="5" class="p-8 text-center text-slate-500">Belum ada tiket berstatus Done. Upload Batch Excel atau klik "Tarik Data Done dari Sheets".</td>
+                <td colspan="6" class="p-8 text-center text-slate-500">Belum ada tiket WhatsApp berstatus Done. Upload Batch Excel atau klik "Tarik Data Done dari Sheets".</td>
               </tr>
             </tbody>
           </table>
@@ -744,7 +745,15 @@
             if (lowStatus === "done" || lowStatus === "selesai") normStatus = "DONE";
             else if (lowStatus.includes("pending")) normStatus = "PENDING";
 
+            const rawChannel = String(row["Channel"] || row["channel"] || "MERi").trim();
+            let normChannel = rawChannel || "MERi";
+            const lowCh = normChannel.toLowerCase();
+            if (lowCh.includes("wa") || lowCh.includes("whatsapp")) normChannel = "WhatsApp";
+            else if (lowCh.includes("qiscus")) normChannel = "Qiscus";
+            else if (lowCh.includes("meri")) normChannel = "MERi";
+
             return {
+              channel: normChannel,
               ticketId: String(row["Tiket ID"] || "").trim(),
               tid: tid,
               merchant: String(row["Nama Merchant"] || "-").trim(),
@@ -761,13 +770,13 @@
             };
           });
 
-          const doneFromExcel = parsedExcelRows.filter(r => r.status === "DONE");
+          const doneFromExcel = parsedExcelRows.filter(r => r.status === "DONE" && isWhatsAppChannel(r.channel));
           mergeDoneTickets(doneFromExcel);
 
           document.getElementById("excelFileName").innerText = file.name;
           document.getElementById("excelPreviewContainer").classList.remove("hidden");
           renderExcelPreview();
-          logMsg(`Excel dimuat: ${parsedExcelRows.length} baris (${doneFromExcel.length} Done).`);
+          logMsg(`Excel dimuat: ${parsedExcelRows.length} baris (${doneFromExcel.length} Done WhatsApp).`);
           showToast(`Berhasil membaca ${parsedExcelRows.length} tiket dari Excel!`);
         } catch (err) {
           logMsg("Gagal baca Excel: " + err.message, true);
@@ -775,6 +784,22 @@
         }
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    function isWhatsAppChannel(ch) {
+      const c = String(ch || "").trim().toLowerCase();
+      return c === "whatsapp" || c === "wa" || c.includes("whatsapp");
+    }
+
+    function getChannelBadgeHtml(ch) {
+      const val = String(ch || "MERi").trim();
+      const low = val.toLowerCase();
+      if (low.includes("wa") || low.includes("whatsapp")) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">WhatsApp</span>`;
+      } else if (low.includes("qiscus")) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">Qiscus</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">${val}</span>`;
     }
 
     function renderExcelPreview() {
@@ -793,6 +818,7 @@
 
         return `
           <tr class="hover:bg-slate-900/60">
+            <td class="p-3">${getChannelBadgeHtml(r.channel)}</td>
             <td class="p-3 code-font text-slate-300">${r.ticketId}</td>
             <td class="p-3 code-font text-indigo-400 font-bold">${r.tid}</td>
             <td class="p-3 font-semibold text-white">${r.merchant}</td>
@@ -835,21 +861,16 @@
         } else {
           throw new Error(json.message);
         }
-      } catch (err) {
-        logMsg("Gagal sinkronisasi batch: " + err.message, true);
-        showToast("Gagal mengirim ke Google Sheets.", true);
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "🚀 SINKRONKAN BATCH EXCEL KE SHEETS & SLA MONITOR";
-      }
-    }
-
-    // --- FITUR REPORT TIKET DONE (1-KLIK COPY PER TID) ---
+    // --- FITUR REPORT TIKET DONE (1-KLIK COPY PER TID - KHUSUS CHANNEL WHATSAPP) ---
     function mergeDoneTickets(newItems) {
       const mapByTid = new Map();
-      doneTicketsList.forEach(item => mapByTid.set(String(item.tid), item));
+      doneTicketsList.forEach(item => {
+        if (isWhatsAppChannel(item.channel)) {
+          mapByTid.set(String(item.tid), item);
+        }
+      });
       newItems.forEach(item => {
-        if (item.tid && item.tid !== "-") {
+        if (item.tid && item.tid !== "-" && isWhatsAppChannel(item.channel)) {
           mapByTid.set(String(item.tid), item);
         }
       });
@@ -863,7 +884,11 @@
         const res = await fetch(webAppUrl);
         const json = await res.json();
         if (json.status === "success" && Array.isArray(json.data)) {
-          const doneRows = json.data.filter(r => String(r.status).toUpperCase() === "SELESAI" || String(r.status).toUpperCase() === "DONE");
+          const doneRows = json.data.filter(r =>
+            (String(r.status).toUpperCase() === "SELESAI" || String(r.status).toUpperCase() === "DONE") &&
+            isWhatsAppChannel(r.channel)
+          );
+          doneTicketsList = [];
           mergeDoneTickets(doneRows);
         }
       } catch (e) {}
@@ -902,7 +927,7 @@
       document.getElementById("doneBadgeCount").innerText = doneTicketsList.length;
       const tbody = document.getElementById("doneReportTableBody");
       if (doneTicketsList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">Belum ada tiket berstatus Done.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500">Belum ada tiket WhatsApp berstatus Done.</td></tr>`;
         return;
       }
 
@@ -914,6 +939,7 @@
         return `
           <tr onclick="copyDoneReport('${item.tid}', '${safeKendala}')" class="cursor-pointer transition-colors ${isReported ? 'bg-slate-950/40 opacity-60 hover:opacity-100' : 'hover:bg-indigo-950/30'}">
             <td class="p-3.5 code-font font-extrabold text-indigo-400">${item.tid}</td>
+            <td class="p-3.5">${getChannelBadgeHtml(item.channel || "WhatsApp")}</td>
             <td class="p-3.5 font-semibold text-white">${item.merchant}</td>
             <td class="p-3.5 text-slate-300 max-w-xs truncate" title="${item.kendala}">${item.kendala}</td>
             <td class="p-3.5">
@@ -1031,6 +1057,7 @@
         const leaderFromDb = tidLeaderMap[cleanTid];
 
         const payloadToSheet = {
+          channel: "WhatsApp",
           kategori: kategori,
           tid: cleanTid,
           merchant: rawChat.split(',')[0].slice(0, 40) || "Merchant EDC",
@@ -1041,8 +1068,8 @@
 
         const res = await fetch(webAppUrl, { method: 'POST', body: JSON.stringify(payloadToSheet) });
         const json = await res.json();
-        logMsg(`Tiket satuan ${json.ticketId} terkirim (TID: ${cleanTid}, Leader: ${payloadToSheet.leader}).`);
-        showToast(`Tiket ${json.ticketId} berhasil dikirim!`);
+        logMsg(`Tiket satuan ${json.ticketId} terkirim [Channel: WhatsApp] (TID: ${cleanTid}, Leader: ${payloadToSheet.leader}).`);
+        showToast(`Tiket ${json.ticketId} (WhatsApp) berhasil dikirim!`);
         clearAllInputs();
       } catch (err) {
         logMsg("Gagal kirim: " + err.message, true);
