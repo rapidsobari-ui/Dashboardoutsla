@@ -861,6 +861,15 @@
         } else {
           throw new Error(json.message);
         }
+      } catch (err) {
+        logMsg("Gagal sinkronisasi batch: " + err.message, true);
+        showToast("Gagal mengirim ke Google Sheets.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🚀 SINKRONKAN BATCH EXCEL KE SHEETS & SLA MONITOR";
+      }
+    }
+
     // --- FITUR REPORT TIKET DONE (1-KLIK COPY PER TID - KHUSUS CHANNEL WHATSAPP) ---
     function mergeDoneTickets(newItems) {
       const mapByTid = new Map();
