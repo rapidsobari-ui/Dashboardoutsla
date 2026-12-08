@@ -157,14 +157,14 @@
           </div>
           <div class="flex gap-1.5">
             <button onclick="copyReminderWA('60')" class="bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold px-3 py-2 rounded-xl transition-all">
-              📋 Copy &lt; 60m
+              📋 Copy Semua
             </button>
             <button onclick="markDoneReminder('60')" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-700/50 text-[11px] font-bold px-3 py-2 rounded-xl transition-all">
               ✓ Done Reminder
             </button>
           </div>
         </div>
-        <div id="previewList60" class="code-font text-[11px] text-sky-200/90 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80 max-h-20 overflow-y-auto">
+        <div id="previewList60" class="code-font text-[11px] text-sky-200/90 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80 max-h-44 overflow-y-auto space-y-1.5">
           Tidak ada TID baru di rentang 31–60 menit.
         </div>
       </div>
@@ -182,14 +182,14 @@
           </div>
           <div class="flex gap-1.5">
             <button onclick="copyReminderWA('30')" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-3 py-2 rounded-xl transition-all">
-              📋 Copy &lt; 30m
+              📋 Copy Semua
             </button>
             <button onclick="markDoneReminder('30')" class="bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-700/50 text-[11px] font-bold px-3 py-2 rounded-xl transition-all">
               ✓ Done Reminder
             </button>
           </div>
         </div>
-        <div id="previewList30" class="code-font text-[11px] text-rose-200/90 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80 max-h-20 overflow-y-auto">
+        <div id="previewList30" class="code-font text-[11px] text-rose-200/90 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80 max-h-44 overflow-y-auto space-y-1.5">
           Tidak ada TID baru di bawah 30 menit.
         </div>
       </div>
@@ -238,8 +238,9 @@
     let audioEnabled = localStorage.getItem("sla_audio_enabled") === "true";
     let audioCtx = null;
     let alertedThresholds = new Set();
+    let activeAlarmTimeouts = [];
 
-    // Pelacakan Status Done Reminder (tahan refresh)
+    // Pelacakan Status Done Reminder (disinkronkan dengan Google Sheets lintas laptop)
     let reminded60Set = new Set(JSON.parse(localStorage.getItem("sla_reminded_60") || "[]"));
     let reminded30Set = new Set(JSON.parse(localStorage.getItem("sla_reminded_30") || "[]"));
     let lastCopied60Ids = [];
@@ -251,9 +252,9 @@
         updateAudioButtonUI();
       }
       fetchTickets();
-      setInterval(() => fetchTickets(false), 15000); // Sync ringan setiap 15 detik
+      setInterval(() => fetchTickets(false), 10000); // Sync lintas laptop setiap 10 detik
       setInterval(updateCountdowns, 1000);
-      setInterval(playContinuousRingingLoop, 2200); // Loop suara ringing bila >= 3 tiket < 30m belum di-remind
+      setInterval(playContinuousRingingLoop, 2200);
 
       // Auto-Refresh Penuh Dashboard setiap 7 menit sekali (420.000 ms)
       setTimeout(() => {
@@ -271,6 +272,55 @@
     function saveReminderState() {
       localStorage.setItem("sla_reminded_60", JSON.stringify(Array.from(reminded60Set)));
       localStorage.setItem("sla_reminded_30", JSON.stringify(Array.from(reminded30Set)));
+    }
+
+    // PEMETAAN LEADER / BM / ADMIN SESUAI DATA TERBARU
+    function getLeaderBmAdmInfo(leaderRaw) {
+      const l = String(leaderRaw || "").trim();
+      const up = l.toUpperCase();
+      const dayOfMonth = new Date().getDate();
+
+      // Bali-Nusra (BM: Harry Agenk | Adm: April)
+      if (/ARIF NOVRI|RIZQIE MALDINI|BUDHI SANJAYA/.test(up)) {
+        return { leader: l, bm: "Harry Agenk", adm: "April" };
+      }
+      // DIY & Jateng (BM: Heru Santoso | Adm: Meriatul -> Jeryn pertanggal 20)
+      if (/SIGIT NOVIANTO|ANDRI KURNIAWAN|RICKY MAHENDRA/.test(up)) {
+        const admJateng = dayOfMonth >= 20 ? "Jeryn" : "Meriatul";
+        return { leader: l, bm: "Heru Santoso", adm: admJateng };
+      }
+      // Jakarta (BM: Sarip | Adm: Risky, Danar)
+      if (/MUHAMMAD FAZRI|RIZKY RAMADHAN|FAJAR GUNAWAN/.test(up)) {
+        return { leader: l, bm: "Sarip", adm: "Risky, Danar" };
+      }
+      // Jawa Barat (BM: Aziz Alim | Adm: Diba)
+      if (/MUHAMMAD ICHSAN|ABDUL AZIZ|AZIZ ALIM|LEFRIDAYANA/.test(up)) {
+        return { leader: l, bm: "Aziz Alim", adm: "Diba" };
+      }
+      // Jawa Timur (BM: Heru Santoso | Adm: Marisa)
+      if (/BAGUS FEBRIANTO|SETIAWAN/.test(up)) {
+        return { leader: l, bm: "Heru Santoso", adm: "Marisa" };
+      }
+      // Kalimantan (BM: Rizki Muthia | Adm: Shofa)
+      if (/AHMAD SYARIFULLAH|RIZKI MUTIA/.test(up)) {
+        return { leader: l, bm: "Rizki Muthia", adm: "Shofa" };
+      }
+      // Sulampapua (BM: Harry Agenk | Adm: Irmus)
+      if (/ANDIKA|RIYAN IBRAHIM/.test(up)) {
+        return { leader: l, bm: "Harry Agenk", adm: "Irmus" };
+      }
+      // Sumatra (BM: Cepi Maulana | Adm spesifik per area)
+      if (/BAYU ADITAMA/.test(up)) {
+        return { leader: l, bm: "Cepi Maulana", adm: "Cintya" };
+      }
+      if (/TOYA MUTHIA/.test(up)) {
+        return { leader: l, bm: "Cepi Maulana", adm: "Rizka" };
+      }
+      if (/HARDADI|HENDRO|ANGGA AFRIANSYAH|SYUREF/.test(up)) {
+        return { leader: l, bm: "Cepi Maulana", adm: "Vicki" };
+      }
+
+      return { leader: l || "-", bm: "-", adm: "-" };
     }
 
     function initAudioContext() {
@@ -301,6 +351,16 @@
       if (audioEnabled) {
         playBeep(660, 0.15);
         showToast("Suara peringatan SLA diaktifkan!");
+      } else {
+        stopAllRingingImmediately();
+      }
+    }
+
+    function stopAllRingingImmediately() {
+      activeAlarmTimeouts.forEach(tId => clearTimeout(tId));
+      activeAlarmTimeouts = [];
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
       }
     }
 
@@ -321,15 +381,17 @@
       } catch (e) {}
     }
 
-    // Bunyi Alarm Ringing (berdering 2 nada berulang sampai Done Reminder ditekan)
+    // Bunyi Alarm Ringing (langsung berhenti saat list30 < 3 atau Done Reminder diklik)
     function playContinuousRingingLoop() {
       if (!audioEnabled) return;
       const { list30 } = getEligibleReminderTickets();
       if (list30.length >= 3) {
         playBeep(880, 0.18);
-        setTimeout(() => playBeep(1046.5, 0.25), 220);
-        setTimeout(() => playBeep(880, 0.18), 500);
-        setTimeout(() => playBeep(1046.5, 0.25), 720);
+        activeAlarmTimeouts.push(setTimeout(() => { if (getEligibleReminderTickets().list30.length >= 3) playBeep(1046.5, 0.25); }, 220));
+        activeAlarmTimeouts.push(setTimeout(() => { if (getEligibleReminderTickets().list30.length >= 3) playBeep(880, 0.18); }, 500));
+        activeAlarmTimeouts.push(setTimeout(() => { if (getEligibleReminderTickets().list30.length >= 3) playBeep(1046.5, 0.25); }, 720));
+      } else {
+        stopAllRingingImmediately();
       }
     }
 
@@ -359,12 +421,21 @@
         const res = await fetch(WEB_APP_URL);
         const json = await res.json();
         if (json.status === "success") {
-          allTickets = (json.data || []).map(t => ({
-            ...t,
-            status: normalizeStatus(t.status)
-          }));
+          allTickets = (json.data || []).map(t => {
+            const remStr = String(t.reminderStatus || "").toUpperCase();
+            const tIdStr = String(t.ticketId);
+            // Gabungkan status Done Reminder dari Google Sheets agar semua laptop langsung sinkron
+            if (remStr.includes("REMIND_60")) reminded60Set.add(tIdStr);
+            if (remStr.includes("REMIND_30")) reminded30Set.add(tIdStr);
+
+            return {
+              ...t,
+              status: normalizeStatus(t.status)
+            };
+          });
+          saveReminderState();
           renderTickets();
-          if (manual) showToast("Data berhasil disinkronkan dari Google Sheets!");
+          if (manual) showToast("Data & status reminder berhasil disinkronkan dari Google Sheets!");
         }
       } catch (err) {
         console.error("Gagal mengambil data:", err);
@@ -520,7 +591,7 @@
     function updateReminderBoxesAndBanners() {
       const { list60, list30 } = getEligibleReminderTickets();
 
-      // 1. BANNER BIRU (< 1 JAM): Muncul jika >= 3 tiket belum di-remind, HILANG setelah klik Done Reminder
+      // 1. BANNER BIRU (< 1 JAM)
       const bigBanner60 = document.getElementById("bigUnder60Banner");
       if (list60.length >= 3) {
         document.getElementById("bigBannerCount").innerText = list60.length;
@@ -528,6 +599,156 @@
       } else {
         bigBanner60.classList.add("hidden");
       }
+
+      // 2. BANNER MERAH RINGING (< 30 MENIT)
+      const bigBanner30 = document.getElementById("bigUnder30RingingBanner");
+      if (list30.length >= 3) {
+        document.getElementById("bigBanner30Count").innerText = list30.length;
+        bigBanner30.classList.remove("hidden");
+      } else {
+        bigBanner30.classList.add("hidden");
+        stopAllRingingImmediately();
+      }
+
+      // Update isi kotak antrean WA dengan tombol Copy & Done PER TID
+      document.getElementById("readyCopy60Count").innerText = `${list60.length} TID`;
+      document.getElementById("doneCopy60Count").innerText = reminded60Set.size;
+      document.getElementById("previewList60").innerHTML = list60.length > 0
+        ? list60.map(t => {
+            const info = getLeaderBmAdmInfo(t.leader);
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-sky-900/50">
+                <div class="truncate">
+                  <div class="text-sky-200 font-bold">&gt; ${t.tid} (${t.merchant}) / ${t.kendala}</div>
+                  <div class="text-[10px] text-slate-400">Leader / BM / Adm: ${info.leader} / ${info.bm} / ${info.adm}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="copySingleReminderWA('${t.ticketId}', '60')" class="bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold px-2 py-1 rounded">📋 Copy</button>
+                  <button onclick="markSingleDoneReminder('${t.ticketId}', '60')" class="bg-slate-800 hover:bg-emerald-700 text-emerald-300 text-[10px] font-bold px-2 py-1 rounded">✓</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<span class="text-slate-500">Tidak ada TID baru di rentang 31–60 menit.</span>`;
+
+      document.getElementById("readyCopy30Count").innerText = `${list30.length} TID`;
+      document.getElementById("previewList30").innerHTML = list30.length > 0
+        ? list30.map(t => {
+            const info = getLeaderBmAdmInfo(t.leader);
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-rose-900/50">
+                <div class="truncate">
+                  <div class="text-rose-200 font-bold">&gt; ${t.tid} (${t.merchant}) / ${t.kendala}</div>
+                  <div class="text-[10px] text-slate-400">Leader / BM / Adm: ${info.leader} / ${info.bm} / ${info.adm}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="copySingleReminderWA('${t.ticketId}', '30')" class="bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold px-2 py-1 rounded">📋 Copy</button>
+                  <button onclick="markSingleDoneReminder('${t.ticketId}', '30')" class="bg-slate-800 hover:bg-emerald-700 text-emerald-300 text-[10px] font-bold px-2 py-1 rounded">✓</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<span class="text-slate-500">Tidak ada TID baru di bawah 30 menit.</span>`;
+    }
+
+    function formatSingleTicketReminderBlock(t) {
+      const info = getLeaderBmAdmInfo(t.leader);
+      return `> ${t.tid} (${t.merchant}) / ${t.kendala}\nLeader / BM / Adm: ${info.leader} / ${info.bm} / ${info.adm}`;
+    }
+
+    function buildReminderMessage(ticketList, stage) {
+      const sisaMenitLabel = stage === "30" ? "30 Menit" : "60 Menit";
+      const hasCM = ticketList.some(t => String(t.kategori || "CM").toUpperCase() === "CM");
+      const headerTitle = hasCM ? "REMINDER MMS 🚨🚨🚨" : "*Reminder SLA*";
+      const bodyLines = ticketList.map(t => formatSingleTicketReminderBlock(t)).join("\n\n");
+
+      return `${headerTitle}\n\nMohon dibantu team segera tindaklanjuti laporan dengan tid berikut SLA < ${sisaMenitLabel} tersisa. Terima kasih\n\n${bodyLines}`;
+    }
+
+    // COPY PER TID (AGAR LEADER TIDAK BINGUNG MANA MILIKNYA)
+    function copySingleReminderWA(ticketId, stage) {
+      const ticket = allTickets.find(t => String(t.ticketId) === String(ticketId));
+      if (!ticket) return;
+
+      const text = buildReminderMessage([ticket], stage);
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`✅ Reminder TID ${ticket.tid} (${ticket.merchant}) tersalin!`);
+      });
+    }
+
+    // TANDAI DONE REMINDER PER TID + SINKRON KE GOOGLE SHEETS
+    async function markSingleDoneReminder(ticketId, stage) {
+      const idStr = String(ticketId);
+      if (stage === "60") reminded60Set.add(idStr);
+      else {
+        reminded30Set.add(idStr);
+        if (getEligibleReminderTickets().list30.length < 3) stopAllRingingImmediately();
+      }
+      saveReminderState();
+      updateReminderBoxesAndBanners();
+      showToast(`✓ TID ditandai Done Reminder (< ${stage} Menit) & disinkronkan ke semua laptop.`);
+
+      try {
+        await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: "MARK_REMINDED", stage: stage, ticketIds: [idStr] })
+        });
+      } catch (e) {}
+    }
+
+    function copyReminderWA(stage) {
+      const { list60, list30 } = getEligibleReminderTickets();
+      const targetList = stage === "60" ? list60 : list30;
+
+      if (targetList.length === 0) {
+        return showToast(`Tidak ada TID baru yang perlu di-copy untuk SLA < ${stage} Menit.`);
+      }
+
+      const text = buildReminderMessage(targetList, stage);
+
+      navigator.clipboard.writeText(text).then(() => {
+        if (stage === "60") {
+          lastCopied60Ids = targetList.map(t => String(t.ticketId));
+        } else {
+          lastCopied30Ids = targetList.map(t => String(t.ticketId));
+        }
+        showToast(`✅ ${targetList.length} TID (< ${stage} Menit) tersalin! Klik "Done Reminder" untuk menghentikan alarm & sinkron ke tim.`);
+      });
+    }
+
+    async function markDoneReminder(stage) {
+      const { list60, list30 } = getEligibleReminderTickets();
+      const idsToLock = stage === "60"
+        ? (lastCopied60Ids.length > 0 ? lastCopied60Ids : list60.map(t => String(t.ticketId)))
+        : (lastCopied30Ids.length > 0 ? lastCopied30Ids : list30.map(t => String(t.ticketId)));
+
+      if (idsToLock.length === 0) {
+        if (stage === "30") stopAllRingingImmediately();
+        return showToast("Tidak ada antrean reminder untuk ditandai selesai.");
+      }
+
+      idsToLock.forEach(id => {
+        if (stage === "60") reminded60Set.add(id);
+        else reminded30Set.add(id);
+      });
+
+      if (stage === "60") lastCopied60Ids = [];
+      else {
+        lastCopied30Ids = [];
+        stopAllRingingImmediately(); // Langsung matikan bunyi alarm ringing saat diklik
+      }
+
+      saveReminderState();
+      updateReminderBoxesAndBanners();
+      showToast(`✓ ${idsToLock.length} TID ditandai Done Reminder & otomatis tersinkron ke laptop lain!`);
+
+      try {
+        await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: "MARK_REMINDED", stage: stage, ticketIds: idsToLock })
+        });
+      } catch (e) {}
+    }
 
       // 2. BANNER MERAH RINGING (< 30 MENIT): Muncul jika >= 3 tiket belum di-remind, HILANG & STOP RINGING setelah klik Done Reminder
       const bigBanner30 = document.getElementById("bigUnder30RingingBanner");
