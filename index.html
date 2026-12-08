@@ -369,6 +369,7 @@
 
     // Database TID -> Leader di memori + IndexedDB (kapasitas besar, bebas error kuota)
     let tidLeaderMap = {};
+    let tidChannelMap = JSON.parse(localStorage.getItem("edc_tid_channel_map") || "{}");
     let parsedExcelRows = [];
     let doneTicketsList = [];
     let reportedTids = new Set();
@@ -445,15 +446,51 @@
       syncDoneFromSheets();
     };
 
+    function saveTidChannelMap() {
+      try {
+        localStorage.setItem("edc_tid_channel_map", JSON.stringify(tidChannelMap));
+      } catch (e) {}
+    }
+
+    function normalizeChannelName(raw) {
+      const c = String(raw || "").trim().toLowerCase();
+      if (!c) return "";
+      if (c.includes("wa") || c.includes("whatsapp")) return "WhatsApp";
+      if (c.includes("qiscus")) return "Qiscus";
+      if (c.includes("meri")) return "MERi";
+      return String(raw).trim();
+    }
+
+    function isWhatsAppChannel(ch) {
+      const c = String(ch || "").trim().toLowerCase();
+      return c === "whatsapp" || c.includes("wa");
+    }
+
+    function getChannelBadgeHtml(ch) {
+      const norm = normalizeChannelName(ch);
+      if (!norm) return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">Menunggu File 2</span>`;
+      if (isWhatsAppChannel(norm)) {
+        return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">WhatsApp</span>`;
+      }
+      if (norm.toLowerCase().includes("qiscus")) {
+        return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Qiscus</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">${norm}</span>`;
+    }
+
     function updateClock() {
-      document.getElementById("liveClock").innerText = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + " WIB";
+      const now = new Date();
+      document.getElementById("liveClock").innerText = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + " WIB";
     }
 
     function logMsg(msg, isError = false) {
-      const c = document.getElementById("debugConsole");
-      const time = new Date().toLocaleTimeString('id-ID');
-      c.innerHTML += `<div class="${isError ? 'text-rose-600' : 'text-emerald-700'}">[${time}] ${msg}</div>`;
-      c.scrollTop = c.scrollHeight;
+      const box = document.getElementById("debugConsole");
+      const line = document.createElement("div");
+      line.className = isError ? "text-rose-600 font-semibold" : "text-emerald-700";
+      const time = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
+      line.innerText = `[${time}] ${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
     }
 
     function clearLogs() {
@@ -462,8 +499,8 @@
 
     function showToast(msg, isError = false) {
       const t = document.getElementById("toast");
-      t.innerText = (isError ? "🔴 " : "🟢 ") + msg;
-      t.className = `fixed bottom-6 right-6 transform translate-y-0 opacity-100 transition-all duration-300 bg-white border ${isError ? 'border-rose-400 text-rose-800' : 'border-emerald-400 text-emerald-800'} px-5 py-3.5 rounded-xl text-xs font-semibold shadow-xl z-50`;
+      t.innerText = msg;
+      t.className = `fixed bottom-6 right-6 transform translate-y-0 opacity-100 transition-all duration-300 bg-white border ${isError ? 'border-rose-400 text-rose-700' : 'border-emerald-400 text-emerald-800'} px-5 py-3.5 rounded-xl text-xs font-semibold shadow-xl z-50`;
       setTimeout(() => { t.classList.add("translate-y-20", "opacity-0"); }, 4500);
     }
 
@@ -472,12 +509,11 @@
       const dayOfMonth = now.getDate();
       const ymKey = getCurrentYearMonthKey();
       const uploadedMonth = localStorage.getItem("meri_db_uploaded_month");
-      const totalMapped = Object.keys(tidLeaderMap).length;
+      document.getElementById("dbMonthTag").innerText = uploadedMonth || "Belum Upload";
 
-      document.getElementById("dbMonthTag").innerText = uploadedMonth || "Belum Update";
-
-      if (dayOfMonth >= 5 && (uploadedMonth !== ymKey || totalMapped === 0)) {
-        document.getElementById("lockCurrentMonthLabel").innerText = `Periode ${ymKey} (Tanggal ${dayOfMonth})`;
+      if (dayOfMonth >= 5 && uploadedMonth !== ymKey) {
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        document.getElementById("lockCurrentMonthLabel").innerText = `${dayOfMonth} ${monthNames[now.getMonth()]} ${now.getFullYear()}`;
         document.getElementById("date5LockModal").classList.remove("hidden");
       }
     }
@@ -693,180 +729,8 @@
           ? "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm"
           : "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900";
       });
-    }
-
-    // --- BATCH EXCEL HARIAN ---
-    function setupExcelEvents() {
-      const dz = document.getElementById("excelDropZone");
-      const fi = document.getElementById("excelFileInput");
-      dz.addEventListener("click", () => fi.click());
-      fi.addEventListener("change", (e) => { if (e.target.files[0]) handleExcelFile(e.target.files[0]); });
-      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("border-emerald-400"); });
-      dz.addEventListener("dragleave", () => dz.classList.remove("border-emerald-400"));
-      dz.addEventListener("drop", (e) => {
-        e.preventDefault(); dz.classList.remove("border-emerald-400");
-        if (e.dataTransfer.files[0]) handleExcelFile(e.dataTransfer.files[0]);
-      });
-    }
-
-    function handleExcelFile(file) {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-          if (jsonRows.length === 0) return showToast("File Excel kosong!", true);
-
-          parsedExcelRows = jsonRows.map(row => {
-            const tid = String(row["TID"] || "-").trim();
-            const provinsi = row["Provinsi"] || "";
-            const kanwil = row["Kanwil"] || "";
-            const kota = row["Kota/Kab"] || row["Kota"] || "";
-            const alamat = `${kota} ${row["Alamat"] || ""}`;
-            const routing = resolveROAndLeader(tid, provinsi, kanwil, alamat);
-
-            const katRaw = String(row["Kategori"] || "").toLowerCase();
-            const kategori = katRaw.includes("support") || katRaw === "sm" ? "SM" : "CM";
-
-            const pic = String(row["PIC"] || "").trim();
-            const telp = String(row["No Telp"] || "").trim();
-            const pelapor = pic && telp ? `${pic} (${telp})` : (pic || telp || "-");
-
-            const tag = String(row["Tag"] || "").trim();
-            const ket = String(row["Keterangan"] || "").trim();
-            const kendala = tag && ket ? `${tag} - ${ket}` : (tag || ket || "Kendala EDC");
-
-            const rawStatus = String(row["Status"] || "On Progress").trim();
-            const lowStatus = rawStatus.toLowerCase();
-            let normStatus = "ON PROGRESS";
-            if (lowStatus === "done" || lowStatus === "selesai") normStatus = "DONE";
-            else if (lowStatus.includes("pending")) normStatus = "PENDING";
-
-            const rawChannel = String(row["Channel"] || row["channel"] || "MERi").trim();
-            let normChannel = rawChannel || "MERi";
-            const lowCh = normChannel.toLowerCase();
-            if (lowCh.includes("wa") || lowCh.includes("whatsapp")) normChannel = "WhatsApp";
-            else if (lowCh.includes("qiscus")) normChannel = "Qiscus";
-            else if (lowCh.includes("meri")) normChannel = "MERi";
-
-            return {
-              channel: normChannel,
-              ticketId: String(row["Tiket ID"] || "").trim(),
-              tid: tid,
-              merchant: String(row["Nama Merchant"] || "-").trim(),
-              ro: routing.ro,
-              leader: routing.leader || "Belum Terpetakan",
-              source: routing.source,
-              pelapor: pelapor,
-              kendala: kendala,
-              kategori: kategori,
-              startSla: String(row["Start SLA"] || row["Created Date"] || "").trim(),
-              endSla: String(row["End SLA"] || "").trim(),
-              status: normStatus,
-              finishDate: String(row["Finish Date"] || "").trim()
-            };
-          });
-
-          const doneFromExcel = parsedExcelRows.filter(r => r.status === "DONE" && isWhatsAppChannel(r.channel));
-          mergeDoneTickets(doneFromExcel);
-
-          document.getElementById("excelFileName").innerText = file.name;
-          document.getElementById("excelPreviewContainer").classList.remove("hidden");
-          renderExcelPreview();
-          logMsg(`Excel dimuat: ${parsedExcelRows.length} baris (${doneFromExcel.length} Done WhatsApp).`);
-          showToast(`Berhasil membaca ${parsedExcelRows.length} tiket dari Excel!`);
-        } catch (err) {
-          logMsg("Gagal baca Excel: " + err.message, true);
-          showToast("Format Excel tidak dapat dibaca.", true);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    function isWhatsAppChannel(ch) {
-      const c = String(ch || "").trim().toLowerCase();
-      return c === "whatsapp" || c === "wa" || c.includes("whatsapp");
-    }
-
-    function getChannelBadgeHtml(ch) {
-      const val = String(ch || "MERi").trim();
-      const low = val.toLowerCase();
-      if (low.includes("wa") || low.includes("whatsapp")) {
-        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">WhatsApp</span>`;
-      } else if (low.includes("qiscus")) {
-        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Qiscus</span>`;
-      }
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">${val}</span>`;
-    }
-
-    function renderExcelPreview() {
-      const onProgCount = parsedExcelRows.filter(r => r.status === "ON PROGRESS").length;
-      const pendingCount = parsedExcelRows.filter(r => r.status === "PENDING").length;
-      const doneCount = parsedExcelRows.filter(r => r.status === "DONE").length;
-      document.getElementById("excelOpenSummary").innerText = `${onProgCount} On Progress`;
-      document.getElementById("excelPendingSummary").innerText = `${pendingCount} Pending`;
-      document.getElementById("excelDoneSummary").innerText = `${doneCount} Done`;
-
-      const tbody = document.getElementById("excelPreviewBody");
-      tbody.innerHTML = parsedExcelRows.map(r => {
-        let badgeCls = "bg-amber-50 text-amber-700 border border-amber-200";
-        if (r.status === "DONE") badgeCls = "bg-emerald-50 text-emerald-700 border border-emerald-200";
-        else if (r.status === "PENDING") badgeCls = "bg-purple-50 text-purple-700 border border-purple-200";
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3">${getChannelBadgeHtml(r.channel)}</td>
-            <td class="p-3 code-font text-slate-700">${r.ticketId}</td>
-            <td class="p-3 code-font text-indigo-600 font-bold">${r.tid}</td>
-            <td class="p-3 font-semibold text-slate-900">${r.merchant}</td>
-            <td class="p-3 font-bold text-emerald-700">${r.leader} <span class="text-[9px] text-slate-500">(${r.source})</span></td>
-            <td class="p-3 code-font text-[11px] text-slate-600">${r.startSla}</td>
-            <td class="p-3 code-font text-[11px] text-amber-700">${r.endSla}</td>
-            <td class="p-3">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">
-                ${r.status}
-              </span>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function resetExcelBatch() {
-      parsedExcelRows = [];
-      document.getElementById("excelFileInput").value = "";
-      document.getElementById("excelPreviewContainer").classList.add("hidden");
-    }
-
-    async function sendExcelBatch() {
-      if (parsedExcelRows.length === 0) return showToast("Belum ada data Excel!", true);
-      const webAppUrl = document.getElementById("webAppUrl").value.trim();
-      const btn = document.getElementById("sendBatchBtn");
-      btn.disabled = true;
-      btn.innerText = `⏳ MENYINKRONKAN ${parsedExcelRows.length} TIKET KE SHEETS...`;
-
-      try {
-        const res = await fetch(webAppUrl, {
-          method: 'POST',
-          body: JSON.stringify({ action: "BATCH_IMPORT", tickets: parsedExcelRows })
-        });
-        const json = await res.json();
-        if (json.status === "success") {
-          logMsg(`Sinkronisasi selesai! Baru: ${json.inserted}, Di-update Status: ${json.updatedStatus || 0}, Dilewati: ${json.skipped}.`);
-          showToast(`Sukses! ${json.inserted} tiket baru & ${json.updatedStatus || 0} tiket diperbarui statusnya!`);
-          await syncDoneFromSheets();
-        } else {
-          throw new Error(json.message);
-        }
-      } catch (err) {
-        logMsg("Gagal sinkronisasi batch: " + err.message, true);
-        showToast("Gagal mengirim ke Google Sheets.", true);
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "🚀 SINKRONKAN BATCH EXCEL KE SHEETS & SLA MONITOR";
+      if (mode === "report") {
+        syncDoneFromSheets();
       }
     }
 
@@ -893,31 +757,207 @@
         const res = await fetch(webAppUrl);
         const json = await res.json();
         if (json.status === "success" && Array.isArray(json.data)) {
-          const doneRows = json.data.filter(r =>
-            (String(r.status).toUpperCase() === "SELESAI" || String(r.status).toUpperCase() === "DONE") &&
-            isWhatsAppChannel(r.channel)
-          );
-          doneTicketsList = [];
-          mergeDoneTickets(doneRows);
+          json.data.forEach(row => {
+            const tClean = String(row.tid || "").replace(/[^0-9]/g, "");
+            const ch = normalizeChannelName(row.channel);
+            if (tClean && ch) tidChannelMap[tClean] = ch;
+          });
+          saveTidChannelMap();
+
+          const doneFromSheets = json.data
+            .filter(row => {
+              const st = String(row.status || "").trim().toUpperCase();
+              const tClean = String(row.tid || "").replace(/[^0-9]/g, "");
+              const effectiveChannel = normalizeChannelName(row.channel) || tidChannelMap[tClean] || "";
+              return (st === "DONE" || st === "SELESAI") && isWhatsAppChannel(effectiveChannel);
+            })
+            .map(row => ({
+              tid: String(row.tid || "").trim(),
+              channel: "WhatsApp",
+              merchant: row.merchant || "-",
+              kendala: row.kendala || "-",
+              waktuSelesai: row.waktuSelesai || "-"
+            }));
+          mergeDoneTickets(doneFromSheets);
+          logMsg(`Sync Done selesai: ${doneTicketsList.length} tiket WhatsApp berstatus Done siap di-report.`);
         }
       } catch (e) {}
     }
 
-    function getGreetingWIB() {
-      const hour = parseInt(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit' }), 10);
-      if (hour >= 0 && hour < 11) return "Selamat pagi";
-      if (hour >= 11 && hour < 15) return "Selamat siang";
-      if (hour >= 15 && hour < 18) return "Selamat sore";
-      return "Selamat malam";
+    function setupExcelEvents() {
+      const dz = document.getElementById("excelDropZone");
+      const fi = document.getElementById("excelFileInput");
+      dz.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", (e) => { if (e.target.files[0]) parseExcelFile(e.target.files[0]); });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("border-indigo-500"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("border-indigo-500"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("border-indigo-500");
+        if (e.dataTransfer.files[0]) parseExcelFile(e.dataTransfer.files[0]);
+      });
     }
 
-    function buildReportTemplate(tid, kendala) {
-      const salam = getGreetingWIB();
-      const isThermal = String(kendala || "").toLowerCase().includes("thermal");
-      if (isThermal) {
-        return `${salam} pak/bu, terkait supply thermal dengan tid ${tid} tersebut sudah kami tindaklanjuti. Berikut laporan supply thermalnya. Terima kasih 🙏🏻`;
-      } else {
-        return `${salam} pak/bu, terkait kendala dengan tid ${tid} tersebut sudah kami tindaklanjuti. Berikut laporan kunjungannya. Terima kasih 🙏🏻`;
+    function resetExcelBatch() {
+      parsedExcelRows = [];
+      document.getElementById("excelFileInput").value = "";
+      document.getElementById("excelPreviewContainer").classList.add("hidden");
+    }
+
+    function normalizeStatusClient(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      if (s === "DONE" || s === "SELESAI") return "DONE";
+      if (s.includes("PENDING")) return "PENDING";
+      return "ON PROGRESS";
+    }
+
+    function parseExcelFile(file) {
+      document.getElementById("excelFileName").innerText = file.name;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+          const sheetName = workbook.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: false });
+
+          parsedExcelRows = rows.map(r => {
+            const getCol = (...names) => {
+              for (let n of names) {
+                const key = Object.keys(r).find(k => k.trim().toLowerCase() === n.toLowerCase());
+                if (key && String(r[key]).trim() !== "") return String(r[key]).trim();
+              }
+              return "";
+            };
+
+            const ticketId = getCol("Tiket ID", "Ticket ID", "No Tiket");
+            const tid = getCol("TID", "Terminal ID");
+            const tidClean = String(tid || "").replace(/[^0-9]/g, "");
+            const rawChannelCol = getCol("Channel", "Source", "Sumber");
+            const normalizedColChannel = normalizeChannelName(rawChannelCol);
+
+            // Jika file ini membawa kolom Channel (File 2 Request Tiket), simpan pasangan TID -> Channel
+            if (tidClean && normalizedColChannel) {
+              tidChannelMap[tidClean] = normalizedColChannel;
+            }
+
+            // Gunakan Channel dari kolom Excel jika ada, atau dari memori peta TID -> Channel jika sebelumnya sudah di-upload
+            const channel = normalizedColChannel || (tidClean ? (tidChannelMap[tidClean] || "") : "");
+
+            const merchant = getCol("Nama Merchant", "Merchant", "Nama Toko");
+            const provinsi = getCol("Provinsi", "Region", "RO");
+            const kanwil = getCol("Kanwil", "Area", "Kota");
+            const alamat = getCol("Alamat", "Kota");
+            const katRaw = getCol("Kategori", "Category").toUpperCase();
+            const kategori = katRaw.includes("CM") ? "CM" : "SM";
+            const subKat = getCol("Sub Kategori", "Tag", "Jenis Kendala");
+            const ket = getCol("Keterangan", "Deskripsi", "Kendala");
+            const kendala = [subKat, ket].filter(Boolean).join(" - ") || "Kendala EDC";
+            const status = normalizeStatusClient(getCol("Status"));
+            const finishDate = getCol("Finish Date", "Waktu Selesai");
+            const startSla = getCol("Start SLA", "Created Date");
+            const endSla = getCol("End SLA");
+
+            const resolved = resolveROAndLeader(tid, provinsi, kanwil, alamat);
+
+            return {
+              channel,
+              ticketId,
+              tid: tid || "-",
+              merchant: merchant || "-",
+              kategori,
+              kendala,
+              status,
+              finishDate,
+              startSla,
+              endSla,
+              leader: resolved.leader || "Belum Terpetakan",
+              leaderSource: resolved.source,
+              pelapor: `${kanwil || provinsi || "Sistem"}`
+            };
+          }).filter(item => item.tid !== "-" || item.ticketId !== "");
+
+          saveTidChannelMap();
+          renderExcelPreview();
+        } catch (err) {
+          logMsg("Gagal membaca Excel: " + err.message, true);
+          showToast("File Excel tidak valid!", true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderExcelPreview() {
+      const container = document.getElementById("excelPreviewContainer");
+      const tbody = document.getElementById("excelPreviewBody");
+
+      const withIdRows = parsedExcelRows.filter(r => r.ticketId !== "");
+      const channelOnlyRows = parsedExcelRows.filter(r => r.ticketId === "");
+
+      const openCount = withIdRows.filter(r => r.status === "ON PROGRESS").length;
+      const pendingCount = withIdRows.filter(r => r.status === "PENDING").length;
+      const doneCount = withIdRows.filter(r => r.status === "DONE").length;
+
+      document.getElementById("excelOpenSummary").innerText = withIdRows.length > 0
+        ? `${openCount} On Progress`
+        : `${channelOnlyRows.length} Update Channel (Tanpa ID)`;
+      document.getElementById("excelPendingSummary").innerText = `${pendingCount} Pending`;
+      document.getElementById("excelDoneSummary").innerText = `${doneCount} Done`;
+
+      tbody.innerHTML = parsedExcelRows.slice(0, 150).map(r => {
+        let statusBadge = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-bold">ON PROGRESS</span>`;
+        if (!r.ticketId) {
+          statusBadge = `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold">UPDATE CHANNEL</span>`;
+        } else if (r.status === "DONE") {
+          statusBadge = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">DONE</span>`;
+        } else if (r.status === "PENDING") {
+          statusBadge = `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 font-bold">PENDING</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5">${getChannelBadgeHtml(r.channel)}</td>
+            <td class="p-2.5 code-font text-slate-700">${r.ticketId || '<span class="text-slate-400 italic">(Tanpa ID)</span>'}</td>
+            <td class="p-2.5 code-font text-indigo-600 font-bold">${r.tid}</td>
+            <td class="p-2.5 text-slate-900 font-semibold">${r.merchant}</td>
+            <td class="p-2.5 text-emerald-700 font-semibold">${r.leader} <span class="text-[10px] text-slate-500">(${r.leaderSource})</span></td>
+            <td class="p-2.5 code-font text-slate-700">${r.startSla || "-"}</td>
+            <td class="p-2.5 code-font text-amber-700">${r.endSla || "-"}</td>
+            <td class="p-2.5">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.classList.remove("hidden");
+      logMsg(`Pratinjau Excel siap (${withIdRows.length} baris bertiket ID, ${channelOnlyRows.length} baris update Channel).`);
+    }
+
+    async function sendExcelBatch() {
+      if (parsedExcelRows.length === 0) return;
+      const webAppUrl = document.getElementById("webAppUrl").value.trim();
+      const btn = document.getElementById("sendBatchBtn");
+      btn.disabled = true;
+      btn.innerText = "MENGIRIM & MENYINKRONKAN KE GOOGLE SHEETS...";
+
+      try {
+        const res = await fetch(webAppUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: "BATCH_IMPORT", tickets: parsedExcelRows })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          logMsg(`Sinkronisasi selesai! Baru: ${json.inserted}, Di-update: ${json.updatedStatus || 0}, Dilewati: ${json.skipped}.`);
+          showToast(`Sukses! ${json.inserted} tiket baru & ${json.updatedStatus || 0} tiket diperbarui!`);
+          await syncDoneFromSheets();
+        } else {
+          throw new Error(json.message);
+        }
+      } catch (err) {
+        logMsg("Gagal sinkronisasi batch: " + err.message, true);
+        showToast("Gagal mengirim batch ke Sheets.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🚀 SINKRONKAN BATCH EXCEL KE SHEETS & SLA MONITOR";
       }
     }
 
@@ -1080,6 +1120,8 @@
         logMsg(`Tiket satuan ${json.ticketId} terkirim [Channel: WhatsApp] (TID: ${cleanTid}, Leader: ${payloadToSheet.leader}).`);
         showToast(`Tiket ${json.ticketId} (WhatsApp) berhasil dikirim!`);
         clearAllInputs();
+        await syncDoneFromSheets();
+        notifyDashboardSync();
       } catch (err) {
         logMsg("Gagal kirim: " + err.message, true);
         showToast("Gagal mengirim tiket.", true);
