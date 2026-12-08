@@ -620,7 +620,7 @@
               <div class="flex items-center justify-between gap-2 bg-sky-50/80 px-2.5 py-1.5 rounded-lg border border-sky-200">
                 <div class="truncate">
                   <div class="text-sky-900 font-bold">&gt; ${t.tid} (${t.merchant}) / ${t.kendala}</div>
-                  <div class="text-[10px] text-slate-600">Leader / BM / Adm: ${info.leader} / ${info.bm} / ${info.adm}</div>
+                  <div class="text-[10px] text-slate-600">${info.leader} / ${info.bm} / ${info.adm}</div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <button onclick="copySingleReminderWA('${t.ticketId}', '60')" class="bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold px-2 py-1 rounded">📋 Copy</button>
@@ -639,7 +639,7 @@
               <div class="flex items-center justify-between gap-2 bg-rose-50/80 px-2.5 py-1.5 rounded-lg border border-rose-200">
                 <div class="truncate">
                   <div class="text-rose-900 font-bold">&gt; ${t.tid} (${t.merchant}) / ${t.kendala}</div>
-                  <div class="text-[10px] text-slate-600">Leader / BM / Adm: ${info.leader} / ${info.bm} / ${info.adm}</div>
+                  <div class="text-[10px] text-slate-600">${info.leader} / ${info.bm} / ${info.adm}</div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <button onclick="copySingleReminderWA('${t.ticketId}', '30')" class="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-2 py-1 rounded">📋 Copy</button>
@@ -649,6 +649,11 @@
             `;
           }).join('')
         : `<span class="text-slate-400">Tidak ada TID baru di bawah 30 menit.</span>`;
+    }
+
+    function formatSingleTicketReminderBlock(t) {
+      const info = getLeaderBmAdmInfo(t.leader);
+      return `> ${t.tid} (${t.merchant}) / ${t.kendala}\n${info.leader} / ${info.bm} / ${info.adm}`;
     }
 
     function formatSingleTicketReminderBlock(t) {
