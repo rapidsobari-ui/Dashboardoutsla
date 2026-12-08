@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDC Helpdesk Command Center Pro v4.0 — Full Integrated</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library SheetJS & JSZip untuk membaca Excel standar maupun Excel MERi XML khusus -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-attachment: fixed; }
+    .code-font { font-family: 'Fira Code', monospace; }
+    .hover-scale { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .hover-scale:hover { transform: translateY(-2px); }
+    @keyframes scan { 0%, 100% { top: 0%; opacity: 0.3; } 50% { top: 100%; opacity: 1; } }
+    .scan-line {
+      position: absolute; left: 0; width: 100%; height: 3px;
+      background: linear-gradient(to right, transparent, #6366f1, #a855f7, #6366f1, transparent);
+      animation: scan 2.5s ease-in-out infinite; pointer-events: none; z-index: 10;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-100 min-h-screen flex flex-col antialiased">
+
+  <!-- MANDATORY GATE MODAL: WAJIB UPLOAD DATABASE LEADER SETIAP TANGGAL 5 -->
+  <div id="date5LockModal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-amber-500/80 rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl space-y-5">
+      <div class="flex items-center gap-3.5">
+        <div class="p-3.5 bg-amber-500/20 border border-amber-500/40 rounded-2xl text-amber-400 text-2xl">🔒</div>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Pembaruan Wajib Bulanan (Tanggal 5)</span>
+          <h2 class="text-lg font-extrabold text-white mt-1">Upload Database Leader MERi Bulan Ini</h2>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Sistem mendeteksi tanggal hari ini sudah memasuki <strong>tanggal 5 atau lebih</strong> (<span id="lockCurrentMonthLabel" class="text-amber-400 font-bold"></span>), dan database pemetaan <strong>TID &rarr; Leader</strong> untuk bulan ini belum diperbarui. Aplikasi dikunci sementara hingga Anda mengunggah file Excel MERi terbaru.
+      </p>
+
+      <div id="modalLeaderDropZone" class="border-2 border-dashed border-amber-500/60 hover:border-amber-400 bg-slate-950/90 rounded-2xl p-6 text-center cursor-pointer transition-all">
+        <div class="text-2xl mb-2">📂</div>
+        <p class="text-xs font-bold text-white">Klik atau Tarik Beberapa File Excel MERi Sekaligus ke Sini</p>
+        <p class="text-[11px] text-slate-400 mt-1">Contoh: <code class="text-amber-300">Ticket MERi (1-10000).xlsx</code>, <code class="text-amber-300">Ticket MERi (10001-20000).xlsx</code></p>
+        <input type="file" id="modalLeaderFileInput" class="hidden" accept=".xlsx, .xls, .csv" multiple>
+      </div>
+
+      <div id="modalUploadStatus" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-emerald-400 font-semibold"></div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="unlockAppBtn" onclick="unlockApplication()" disabled class="w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-slate-800 text-slate-500 cursor-not-allowed transition-all">
+          Upload Minimal 1 File MERi untuk Membuka Aplikasi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-40 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="p-3 bg-gradient-to-tr from-indigo-600 to-violet-600 rounded-2xl text-white shadow-lg shadow-indigo-500/25">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">EDC Command Center Pro</h1>
+            <span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-full">v4.0 INTEGRATED</span>
+          </div>
+          <p class="text-xs text-slate-400">Batch Excel Harian • Database Leader MERi • Report Done 1-Klik • Input WA</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="dbLeaderBadge" class="text-xs bg-indigo-950/60 px-3.5 py-2 rounded-xl border border-indigo-700/50 text-indigo-300 font-semibold">
+          🗄️ DB Leader: <span id="dbLeaderCount" class="text-white font-bold">0</span> TID
+        </div>
+        <div id="liveClock" class="text-xs code-font bg-slate-900/90 px-3.5 py-2 rounded-xl border border-slate-800 text-emerald-300 font-semibold">
+          --:--:-- WIB
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- LEFT PANEL -->
+    <section class="lg:col-span-4 space-y-6">
+      
+      <!-- Card: Database Leader MERi (Multi-File Upload) -->
+      <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
+        <div class="flex justify-between items-center mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>🗄️</span> Database Leader MERi (Tgl 5)
+          </h2>
+          <span id="dbMonthTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">-</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
+          Acuan utama pengisian Leader berdasarkan <strong>TID</strong> (mendukung multi-file Excel MERi). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO.
+        </p>
+
+        <div id="sideLeaderDropZone" class="border border-dashed border-amber-600/50 hover:border-amber-400 bg-slate-950/80 rounded-xl p-3.5 text-center cursor-pointer transition-all mb-3">
+          <p class="text-xs font-bold text-amber-300">+ Tambah / Update File Excel MERi</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Bisa pilih banyak file sekaligus (10001-20000, dst.)</p>
+          <input type="file" id="sideLeaderFileInput" class="hidden" accept=".xlsx, .xls, .csv" multiple>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] bg-slate-950/90 px-3 py-2 rounded-lg border border-slate-800">
+          <span class="text-slate-400">Total TID Terpetakan:</span>
+          <div class="flex items-center gap-2">
+            <span id="sideLeaderCount" class="font-bold text-emerald-400 code-font">0 TID</span>
+            <button onclick="clearLeaderDatabase()" class="text-[10px] text-rose-400 hover:underline">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Fallback RO -> BM / Leader -->
+      <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2.5 flex items-center gap-2">
+          <span>🗺️</span> Fallback Wilayah RO &rarr; Leader
+        </h2>
+        <div class="overflow-hidden rounded-xl border border-slate-800/90 bg-slate-950/80">
+          <table class="w-full text-left text-[11px]">
+            <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-1.5 px-3 font-bold">Wilayah RO</th>
+                <th class="py-1.5 px-3 font-bold">BM / Koordinator</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr><td class="py-1 px-3">Bali-Nusra</td><td class="py-1 px-3 text-indigo-300 font-semibold">Harry Agenk</td></tr>
+              <tr><td class="py-1 px-3">DIY &amp; Jateng</td><td class="py-1 px-3 text-indigo-300 font-semibold">Heru Santoso</td></tr>
+              <tr><td class="py-1 px-3">Jakarta</td><td class="py-1 px-3 text-indigo-300 font-semibold">Sarip</td></tr>
+              <tr><td class="py-1 px-3">Jawa Barat</td><td class="py-1 px-3 text-indigo-300 font-semibold">Aziz Alim</td></tr>
+              <tr><td class="py-1 px-3">Jawa Timur</td><td class="py-1 px-3 text-indigo-300 font-semibold">Heru Santoso</td></tr>
+              <tr><td class="py-1 px-3">Kalimantan</td><td class="py-1 px-3 text-indigo-300 font-semibold">Rizki Muthia</td></tr>
+              <tr><td class="py-1 px-3">Sulampapua</td><td class="py-1 px-3 text-indigo-300 font-semibold">Harry Agenk</td></tr>
+              <tr><td class="py-1 px-3">Sumatra</td><td class="py-1 px-3 text-indigo-300 font-semibold">Cepi Maulana</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Koneksi Google Sheets -->
+      <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-indigo-500"></div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">Endpoint Google Sheets</h2>
+        <div class="space-y-2.5">
+          <input type="password" id="webAppUrl" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-300 code-font focus:outline-none focus:border-indigo-500">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2 rounded-xl transition-all">Simpan URL</button>
+            <button onclick="testConnection()" class="bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold py-2 rounded-xl transition-all">Tes Ping</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Console Log -->
+      <div class="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-900 pb-2 mb-2">
+          <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">System Console Log</span>
+          <button onclick="clearLogs()" class="text-[10px] text-slate-500 hover:text-rose-400 font-semibold">Clear</button>
+        </div>
+        <div id="debugConsole" class="code-font bg-slate-950 rounded-xl h-32 overflow-y-auto text-[11px] text-emerald-400/95 p-2.5 space-y-1 border border-slate-900">
+          <div class="text-slate-500">[System] Command Center v4.0 siap digunakan.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL -->
+    <section class="lg:col-span-8 space-y-6">
+      
+      <!-- Navigation Tabs -->
+      <div class="grid grid-cols-3 p-1.5 bg-slate-950/85 border border-slate-800/80 rounded-2xl gap-1.5">
+        <button onclick="switchMode('excel')" id="tab-excel" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
+          <span>📊</span> Batch Excel Harian
+        </button>
+        <button onclick="switchMode('report')" id="tab-report" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white">
+          <span>✅</span> Report Done (<span id="doneBadgeCount">0</span>)
+        </button>
+        <button onclick="switchMode('manual')" id="tab-manual" class="py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white">
+          <span>💬</span> Input Manual WA
+        </button>
+      </div>
+
+      <!-- PANEL 1: IMPORT BATCH EXCEL -->
+      <div id="panel-excel" class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-4 bg-emerald-500 rounded-sm"></span>
+              Upload File Excel Laporan Tiket Harian
+            </h2>
+            <p class="text-xs text-slate-400">Fokus pada <strong>Start SLA</strong> &amp; <strong>End SLA</strong> asli Excel. Tiket <strong>Done</strong> otomatis ter-update &amp; masuk ke tab <strong>Report Done</strong>.</p>
+          </div>
+          <button onclick="resetExcelBatch()" class="text-xs text-slate-400 hover:text-white border border-slate-800 px-3 py-1.5 rounded-lg">Reset File</button>
+        </div>
+
+        <div id="excelDropZone" class="border-2 border-dashed border-emerald-700/50 hover:border-emerald-400 bg-slate-950/80 rounded-2xl p-6 text-center cursor-pointer transition-all">
+          <div class="text-2xl mb-2">📥</div>
+          <p class="text-sm font-bold text-slate-200">Klik atau Tarik File Excel (<code class="text-emerald-400">laporan_tiket_*.xlsx</code>) ke Sini</p>
+          <p class="text-xs text-slate-500 mt-1">Otomatis memetakan Leader via Database MERi (TID) + Fallback Wilayah RO</p>
+          <input type="file" id="excelFileInput" class="hidden" accept=".xlsx, .xls, .csv">
+        </div>
+
+        <div id="excelPreviewContainer" class="hidden space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-3 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-emerald-400" id="excelFileName">file.xlsx</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold" id="excelOpenSummary">0 OnProgress</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold" id="excelDoneSummary">0 Done</span>
+            </div>
+            <span class="text-[11px] text-slate-400">Semua baris akan disinkronkan ke Google Sheets</span>
+          </div>
+
+          <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-800 bg-slate-950/70">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-900 text-slate-400 sticky top-0 border-b border-slate-800">
+                <tr>
+                  <th class="p-3 font-bold">Tiket ID</th>
+                  <th class="p-3 font-bold">TID</th>
+                  <th class="p-3 font-bold">Merchant</th>
+                  <th class="p-3 font-bold text-emerald-400">Leader (MERi/RO)</th>
+                  <th class="p-3 font-bold">Start SLA (Excel)</th>
+                  <th class="p-3 font-bold">End SLA (Excel)</th>
+                  <th class="p-3 font-bold">Status</th>
+                </tr>
+              </thead>
+              <tbody id="excelPreviewBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+
+          <button id="sendBatchBtn" onclick="sendExcelBatch()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold py-4 px-6 rounded-xl transition-all shadow-lg shadow-emerald-600/20 text-xs uppercase tracking-wider hover-scale">
+            🚀 SINKRONKAN BATCH EXCEL KE SHEETS &amp; SLA MONITOR
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL 2: REPORT TIKET DONE (1-KLIK COPY PER TID) -->
+      <div id="panel-report" class="hidden bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-4 bg-sky-500 rounded-sm"></span>
+              Daftar Report Kendala Selesai (Done)
+            </h2>
+            <p class="text-xs text-slate-400">Klik baris/tombol <strong>Report</strong> pada TID untuk menyalin otomatis laporan tindak lanjut (Teknis vs Thermal) sesuai jam saat ini.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="syncDoneFromSheets()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl transition-all">
+              🔄 Tarik Data Done dari Sheets
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="p-3.5 font-bold">TID (Klik untuk Copy)</th>
+                <th class="p-3.5 font-bold">Merchant</th>
+                <th class="p-3.5 font-bold">Jenis Kendala</th>
+                <th class="p-3.5 font-bold">Tipe Template</th>
+                <th class="p-3.5 font-bold text-right">Aksi Report</th>
+              </tr>
+            </thead>
+            <tbody id="doneReportTableBody" class="divide-y divide-slate-800/70">
+              <tr>
+                <td colspan="5" class="p-8 text-center text-slate-500">Belum ada tiket berstatus Done. Upload Batch Excel atau klik "Tarik Data Done dari Sheets".</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 3: INPUT MANUAL CHAT WA -->
+      <div id="panel-manual" class="hidden bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md space-y-5">
+        <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-4 bg-indigo-500 rounded-sm"></span>
+              Input Satuan via Chat WhatsApp &amp; Foto EDC
+            </h2>
+            <p class="text-xs text-slate-400">Nama Leader otomatis terisi begitu TID ditemukan di Database MERi atau wilayah RO terdeteksi.</p>
+          </div>
+          <button onclick="clearAllInputs()" class="text-xs text-slate-400 hover:text-white border border-slate-800 px-3 py-1.5 rounded-lg">Reset Form</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Kategori Tiket:</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="ticketCategory" value="CM" checked class="peer sr-only">
+                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-900/50 text-xs font-bold text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white">🔧 CM (3/6/12 Jam)</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="ticketCategory" value="SM" class="peer sr-only">
+                <div class="text-center py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-900/50 text-xs font-bold text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white">🛠️ SM (5/6/12 Jam)</div>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Leader (Auto-Fill dari TID/RO):</label>
+              <span id="autoLeaderSourceBadge" class="text-[10px] font-mono text-emerald-400">Menunggu TID...</span>
+            </div>
+            <input type="text" id="manualLeaderInput" placeholder="Otomatis terisi saat chat/TID diketik..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-emerald-300 font-bold focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Salinan Chat WhatsApp:</label>
+            <textarea id="rawChatInput" oninput="handleManualChatTyping()" class="w-full min-h-[170px] bg-slate-950/90 border border-slate-800 focus:border-indigo-500 rounded-xl p-3.5 text-xs text-slate-100 focus:outline-none leading-relaxed" 
+                      placeholder="Tempel chat di sini... Contoh: 'Toko Indah Mart, TID 15188850 kendala mati total. Pelapor Mbak Lia (+62812-9900-1122)'"></textarea>
+          </div>
+          <div class="flex flex-col">
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Foto Mesin EDC (Opsional):</label>
+            <div id="imageDropZone" class="flex-1 min-h-[170px] border-2 border-dashed border-slate-800 hover:border-indigo-500/60 bg-slate-950/90 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer relative overflow-hidden">
+              <div id="scannerLine" class="scan-line hidden"></div>
+              <div id="dropZoneDefault" class="text-center space-y-2 pointer-events-none">
+                <div class="p-2.5 bg-slate-900 rounded-full inline-block text-indigo-400">📷</div>
+                <p class="text-xs text-slate-300 font-semibold">Klik, Tarik Gambar, atau Paste (Ctrl+V)</p>
+              </div>
+              <div id="dropZonePreview" class="hidden w-full h-full flex flex-col items-center justify-center relative">
+                <img id="imagePreviewImg" class="max-h-[150px] rounded-lg object-contain border border-slate-800" src="" alt="Preview">
+                <button onclick="removeImage(event)" class="absolute top-1 right-1 bg-rose-600 text-white p-1.5 rounded-full text-xs" type="button">✕</button>
+              </div>
+              <input type="file" id="imageFileInput" class="hidden" accept="image/*">
+            </div>
+          </div>
+        </div>
+
+        <button id="processBtn" onclick="processChat()" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-lg shadow-indigo-600/20 text-xs uppercase tracking-wider">
+          EKSTRAK &amp; KIRIM TIKET SATUAN KE SHEETS
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-950 border border-slate-800 text-slate-100 px-5 py-3.5 rounded-xl text-xs shadow-2xl z-50 pointer-events-none"></div>
+
+  <script>
+    const apiKey = ""; 
+    const defaultWebAppUrl = "https://script.google.com/macros/s/AKfycbyxsqgX8ISMKFxqajNODzXth_IhPGaigE3uIzJZo0xW0wuU0NaEQEcbBd51iCYgavCRaQ/exec";
+
+    // Database TID -> { leader, merchant, ro } disimpan di localStorage
+    let tidLeaderMap = {};
+    let parsedExcelRows = [];
+    let doneTicketsList = [];
+    let reportedTids = new Set();
+    let base64Image = null;
+    let imageMimeType = null;
+
+    function getCurrentYearMonthKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    window.onload = function() {
+      let savedUrl = localStorage.getItem("helpdesk_web_app_url_v3") || defaultWebAppUrl;
+      localStorage.setItem("helpdesk_web_app_url_v3", savedUrl);
+      document.getElementById("webAppUrl").value = savedUrl;
+
+      // Muat Database Leader MERi
+      const savedMap = localStorage.getItem("meri_tid_leader_map");
+      if (savedMap) {
+        try { tidLeaderMap = JSON.parse(savedMap); } catch (e) { tidLeaderMap = {}; }
+      }
+      const savedReported = localStorage.getItem("edc_reported_tids");
+      if (savedReported) {
+        try { reportedTids = new Set(JSON.parse(savedReported)); } catch (e) {}
+      }
+
+      updateLeaderDbUI();
+      checkDate5MandatoryLock();
+      setupLeaderUploadEvents();
+      setupExcelEvents();
+      setupImageEvents();
+      setInterval(updateClock, 1000);
+      updateClock();
+      syncDoneFromSheets();
+    };
+
+    function updateClock() {
+      document.getElementById("liveClock").innerText = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + " WIB";
+    }
+
+    function logMsg(msg, isError = false) {
+      const c = document.getElementById("debugConsole");
+      const time = new Date().toLocaleTimeString('id-ID');
+      c.innerHTML += `<div class="${isError ? 'text-rose-400' : 'text-emerald-400'}">[${time}] ${msg}</div>`;
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function clearLogs() {
+      document.getElementById("debugConsole").innerHTML = `<div class="text-slate-500">[System] Log dibersihkan.</div>`;
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.innerText = (isError ? "🔴 " : "🟢 ") + msg;
+      t.className = `fixed bottom-6 right-6 transform translate-y-0 opacity-100 transition-all duration-300 bg-slate-950 border ${isError ? 'border-rose-700' : 'border-emerald-700'} text-slate-100 px-5 py-3.5 rounded-xl text-xs shadow-2xl z-50`;
+      setTimeout(() => { t.classList.add("translate-y-20", "opacity-0"); }, 4500);
+    }
+
+    // --- ATURAN WAJIB UPLOAD DATABASE LEADER SETIAP TANGGAL 5 ---
+    function checkDate5MandatoryLock() {
+      const now = new Date();
+      const dayOfMonth = now.getDate();
+      const ymKey = getCurrentYearMonthKey();
+      const uploadedMonth = localStorage.getItem("meri_db_uploaded_month");
+      const totalMapped = Object.keys(tidLeaderMap).length;
+
+      document.getElementById("dbMonthTag").innerText = uploadedMonth || "Belum Update";
+
+      // Jika sudah masuk tanggal >= 5 dan database bulan ini belum diupload (atau kosong)
+      if (dayOfMonth >= 5 && (uploadedMonth !== ymKey || totalMapped === 0)) {
+        document.getElementById("lockCurrentMonthLabel").innerText = `Periode ${ymKey} (Tanggal ${dayOfMonth})`;
+        document.getElementById("date5LockModal").classList.remove("hidden");
+      }
+    }
+
+    function unlockApplication() {
+      const ymKey = getCurrentYearMonthKey();
+      localStorage.setItem("meri_db_uploaded_month", ymKey);
+      document.getElementById("dbMonthTag").innerText = ymKey;
+      document.getElementById("date5LockModal").classList.add("hidden");
+      showToast("Database Leader bulan ini aktif! Aplikasi siap digunakan.");
+    }
+
+    function updateLeaderDbUI() {
+      const count = Object.keys(tidLeaderMap).length;
+      document.getElementById("dbLeaderCount").innerText = count.toLocaleString('id-ID');
+      document.getElementById("sideLeaderCount").innerText = `${count.toLocaleString('id-ID')} TID`;
+    }
+
+    function clearLeaderDatabase() {
+      tidLeaderMap = {};
+      localStorage.removeItem("meri_tid_leader_map");
+      localStorage.removeItem("meri_db_uploaded_month");
+      updateLeaderDbUI();
+      showToast("Database Leader MERi dikosongkan.");
+      checkDate5MandatoryLock();
+    }
+
+    // PARSER KHUSUS FILE EXCEL MERi (Menggunakan JSZip XML Reader agar kebal dari error stylesheet)
+    async function parseMeriExcelFiles(fileList) {
+      let addedCount = 0;
+      for (const file of fileList) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const zip = await JSZip.loadAsync(arrayBuffer);
+
+          // Baca sharedStrings.xml jika ada
+          const sharedStrings = [];
+          if (zip.files["xl/sharedStrings.xml"]) {
+            const ssText = await zip.files["xl/sharedStrings.xml"].async("string");
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(ssText, "text/xml");
+            const siNodes = xmlDoc.getElementsByTagName("si");
+            for (let i = 0; i < siNodes.length; i++) {
+              const tNodes = siNodes[i].getElementsByTagName("t");
+              let combined = "";
+              for (let j = 0; j < tNodes.length; j++) {
+                combined += tNodes[j].textContent || "";
+              }
+              sharedStrings.push(combined);
+            }
+          }
+
+          // Baca sheet1.xml
+          const sheetFile = zip.files["xl/worksheets/sheet1.xml"];
+          if (!sheetFile) continue;
+          const sheetText = await sheetFile.async("string");
+          const parser = new DOMParser();
+          const sheetDoc = parser.parseFromString(sheetText, "text/xml");
+          const rowNodes = sheetDoc.getElementsByTagName("row");
+
+          let headers = [];
+          let tidIdx = -1, leaderIdx = -1, merchantIdx = -1, roIdx = -1;
+
+          for (let r = 0; r < rowNodes.length; r++) {
+            const cNodes = rowNodes[r].getElementsByTagName("c");
+            const rowVals = [];
+            for (let c = 0; c < cNodes.length; c++) {
+              const cell = cNodes[c];
+              const ref = cell.getAttribute("r") || "";
+              const colLetters = ref.replace(/[0-9]/g, "");
+              const colIndex = colLetters ? colLetters.split("").reduce((acc, ch) => acc * 26 + ch.charCodeAt(0) - 64, 0) - 1 : c;
+
+              const tAttr = cell.getAttribute("t");
+              const vNode = cell.getElementsByTagName("v")[0];
+              const isNode = cell.getElementsByTagName("t")[0];
+              let val = "";
+              if (tAttr === "s" && vNode) {
+                val = sharedStrings[parseInt(vNode.textContent, 10)] || "";
+              } else if (tAttr === "inlineStr" && isNode) {
+                val = isNode.textContent || "";
+              } else if (vNode) {
+                val = vNode.textContent || "";
+              }
+              rowVals[colIndex] = String(val).trim();
+            }
+
+            if (r === 0) {
+              headers = rowVals.map(h => (h || "").toLowerCase());
+              tidIdx = headers.findIndex(h => h === "tid");
+              leaderIdx = headers.findIndex(h => h === "leader");
+              merchantIdx = headers.findIndex(h => h.includes("merchant"));
+              roIdx = headers.findIndex(h => h.includes("regional"));
+            } else if (tidIdx !== -1 && leaderIdx !== -1) {
+              const tidClean = (rowVals[tidIdx] || "").replace(/[^0-9]/g, "");
+              const leaderVal = rowVals[leaderIdx] || "";
+              if (tidClean && leaderVal && leaderVal !== "-") {
+                tidLeaderMap[tidClean] = {
+                  leader: leaderVal,
+                  merchant: merchantIdx !== -1 ? (rowVals[merchantIdx] || "") : "",
+                  ro: roIdx !== -1 ? (rowVals[roIdx] || "") : ""
+                };
+                addedCount++;
+              }
+            }
+          }
+          logMsg(`File MERi "${file.name}" selesai diproses.`);
+        } catch (err) {
+          logMsg(`Gagal membaca file MERi "${file.name}": ${err.message}`, true);
+        }
+      }
+
+      localStorage.setItem("meri_tid_leader_map", JSON.stringify(tidLeaderMap));
+      localStorage.setItem("meri_db_uploaded_month", getCurrentYearMonthKey());
+      document.getElementById("dbMonthTag").innerText = getCurrentYearMonthKey();
+      updateLeaderDbUI();
+      return addedCount;
+    }
+
+    function setupLeaderUploadEvents() {
+      // Modal Upload (Tanggal 5 Lock)
+      const mDz = document.getElementById("modalLeaderDropZone");
+      const mFi = document.getElementById("modalLeaderFileInput");
+      mDz.addEventListener("click", () => mFi.click());
+      mFi.addEventListener("change", async (e) => {
+        if (e.target.files.length > 0) {
+          const statusEl = document.getElementById("modalUploadStatus");
+          statusEl.classList.remove("hidden");
+          statusEl.innerText = "⏳ Sedang mengekstrak database TID & Leader dari file MERi...";
+          await parseMeriExcelFiles(e.target.files);
+          const total = Object.keys(tidLeaderMap).length;
+          statusEl.innerText = `✅ Berhasil memuat total ${total.toLocaleString('id-ID')} TID ke Database Leader!`;
+          const btn = document.getElementById("unlockAppBtn");
+          btn.disabled = false;
+          btn.className = "w-full py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer transition-all shadow-lg";
+          btn.innerText = "🔓 BUKA & JALANKAN APLIKASI SEKARANG";
+        }
+      });
+
+      // Sidebar Upload (Tambah/Update kapan saja)
+      const sDz = document.getElementById("sideLeaderDropZone");
+      const sFi = document.getElementById("sideLeaderFileInput");
+      sDz.addEventListener("click", () => sFi.click());
+      sFi.addEventListener("change", async (e) => {
+        if (e.target.files.length > 0) {
+          showToast("Memproses file database MERi...");
+          await parseMeriExcelFiles(e.target.files);
+          showToast(`Database diperbarui! Total ${Object.keys(tidLeaderMap).length.toLocaleString('id-ID')} TID tersimpan.`);
+        }
+      });
+    }
+
+    // --- PEMETAAN LEADER: PRIORITAS 1 = DB MERI (TID), PRIORITAS 2 = WILAYAH RO ---
+    function resolveROAndLeader(tidRaw, provinsiRaw, kanwilRaw, alamatRaw = "") {
+      const tidClean = String(tidRaw || "").replace(/[^0-9]/g, "");
+      if (tidClean && tidLeaderMap[tidClean]) {
+        return {
+          ro: tidLeaderMap[tidClean].ro || provinsiRaw || "MERi DB",
+          leader: tidLeaderMap[tidClean].leader,
+          source: "MERi DB"
+        };
+      }
+
+      const text = `${provinsiRaw || ""} ${kanwilRaw || ""} ${alamatRaw || ""}`.toUpperCase();
+      if (/(BALI|DENPASAR|NUSA TENGGARA|NTB|NTT|MATARAM|KUPANG|LOMBOK)/.test(text)) return { ro: "Bali-Nusra", leader: "Harry Agenk", source: "RO" };
+      if (/(YOGYAKARTA|JOGJA|JAWA TENGAH|JATENG|SEMARANG|SOLO|SURAKARTA|SLEMAN|BANTUL|MAGELANG|PURWOKERTO|TEGAL|PEKALONGAN)/.test(text)) return { ro: "DIY & Jateng", leader: "Heru Santoso", source: "RO" };
+      if (/(JAWA TIMUR|JATIM|SURABAYA|SIDOARJO|MALANG|KEDIRI|JEMBER|BANYUWANGI|MADIUN|GRESIK)/.test(text)) return { ro: "Jawa Timur", leader: "Heru Santoso", source: "RO" };
+      if (/(JAWA BARAT|JABAR|BANDUNG|BOGOR|BEKASI|DEPOK|CIREBON|TASIKMALAYA|SUKABUMI|KARAWANG|PURWAKARTA)/.test(text)) return { ro: "Jawa Barat", leader: "Aziz Alim", source: "RO" };
+      if (/(JAKARTA|BANTEN|TANGERANG|SERANG|CILEGON|PILOTING)/.test(text)) return { ro: "Jakarta", leader: "Sarip", source: "RO" };
+      if (/(KALIMANTAN|BANJARMASIN|BALIKPAPAN|SAMARINDA|PONTIANAK|PALANGKARAYA|TARAKAN|KALSEL|KALTIM|KALBAR|KALTENG|KALTARA)/.test(text)) return { ro: "Kalimantan", leader: "Rizki Muthia", source: "RO" };
+      if (/(SULAWESI|MAKASSAR|MANADO|PALU|KENDARI|GORONTALO|MAMUJU|PAPUA|JAYAPURA|BIAK|FAKFAK|SORONG|MERAUKE|TIMIKA|MALUKU|AMBON|TERNATE)/.test(text)) return { ro: "Sulampapua", leader: "Harry Agenk", source: "RO" };
+      if (/(SUMATRA|SUMATERA|MEDAN|PALEMBANG|PEKANBARU|PADANG|LAMPUNG|BANDAR LAMPUNG|JAMBI|BENGKULU|ACEH|BATAM|RIAU|KEPRI|BANGKA|BELITUNG)/.test(text)) return { ro: "Sumatra", leader: "Cepi Maulana", source: "RO" };
+
+      return { ro: provinsiRaw || kanwilRaw || "-", leader: "", source: "Kosong" };
+    }
+
+    function switchMode(mode) {
+      ["excel", "report", "manual"].forEach(m => {
+        document.getElementById("panel-" + m).classList.toggle("hidden", m !== mode);
+        const btn = document.getElementById("tab-" + m);
+        if (m === mode) {
+          btn.className = "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20";
+        } else {
+          btn.className = "py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+        }
+      });
+    }
+
+    // --- BATCH EXCEL HARIAN ---
+    function setupExcelEvents() {
+      const dz = document.getElementById("excelDropZone");
+      const fi = document.getElementById("excelFileInput");
+      dz.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", (e) => { if (e.target.files[0]) handleExcelFile(e.target.files[0]); });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("border-emerald-400"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("border-emerald-400"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault(); dz.classList.remove("border-emerald-400");
+        if (e.dataTransfer.files[0]) handleExcelFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    function handleExcelFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+          if (jsonRows.length === 0) return showToast("File Excel kosong!", true);
+
+          parsedExcelRows = jsonRows.map(row => {
+            const tid = String(row["TID"] || "-").trim();
+            const provinsi = row["Provinsi"] || "";
+            const kanwil = row["Kanwil"] || "";
+            const alamat = row["Alamat"] || "";
+            const routing = resolveROAndLeader(tid, provinsi, kanwil, alamat);
+
+            const katRaw = String(row["Kategori"] || "").toLowerCase();
+            const kategori = katRaw.includes("support") || katRaw === "sm" ? "SM" : "CM";
+
+            const pic = String(row["PIC"] || "").trim();
+            const telp = String(row["No Telp"] || "").trim();
+            const pelapor = pic && telp ? `${pic} (${telp})` : (pic || telp || "-");
+
+            const tag = String(row["Tag"] || "").trim();
+            const ket = String(row["Keterangan"] || "").trim();
+            const kendala = tag && ket ? `${tag} - ${ket}` : (tag || ket || "Kendala EDC");
+
+            return {
+              ticketId: String(row["Tiket ID"] || "").trim(),
+              tid: tid,
+              merchant: String(row["Nama Merchant"] || "-").trim(),
+              ro: routing.ro,
+              leader: routing.leader || "Belum Terpetakan",
+              source: routing.source,
+              pelapor: pelapor,
+              kendala: kendala,
+              kategori: kategori,
+              startSla: String(row["Start SLA"] || row["Created Date"] || "").trim(),
+              endSla: String(row["End SLA"] || "").trim(),
+              status: String(row["Status"] || "OnProgress").trim(),
+              finishDate: String(row["Finish Date"] || "").trim()
+            };
+          });
+
+          // Masukkan tiket yang statusnya Done ke daftar Report Done
+          const doneFromExcel = parsedExcelRows.filter(r => r.status.toLowerCase() === "done" || r.status.toLowerCase() === "selesai");
+          mergeDoneTickets(doneFromExcel);
+
+          document.getElementById("excelFileName").innerText = file.name;
+          document.getElementById("excelPreviewContainer").classList.remove("hidden");
+          renderExcelPreview();
+          logMsg(`Excel dimuat: ${parsedExcelRows.length} baris (${doneFromExcel.length} Done, ${parsedExcelRows.length - doneFromExcel.length} OnProgress).`);
+          showToast(`Berhasil membaca ${parsedExcelRows.length} tiket dari Excel!`);
+        } catch (err) {
+          logMsg("Gagal baca Excel: " + err.message, true);
+          showToast("Format Excel tidak dapat dibaca.", true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderExcelPreview() {
+      const openCount = parsedExcelRows.filter(r => r.status.toLowerCase() !== "done" && r.status.toLowerCase() !== "selesai").length;
+      const doneCount = parsedExcelRows.length - openCount;
+      document.getElementById("excelOpenSummary").innerText = `${openCount} OnProgress`;
+      document.getElementById("excelDoneSummary").innerText = `${doneCount} Done`;
+
+      const tbody = document.getElementById("excelPreviewBody");
+      tbody.innerHTML = parsedExcelRows.map(r => {
+        const isDone = r.status.toLowerCase() === "done" || r.status.toLowerCase() === "selesai";
+        return `
+          <tr class="hover:bg-slate-900/60">
+            <td class="p-3 code-font text-slate-300">${r.ticketId}</td>
+            <td class="p-3 code-font text-indigo-400 font-bold">${r.tid}</td>
+            <td class="p-3 font-semibold text-white">${r.merchant}</td>
+            <td class="p-3 font-bold text-emerald-400">${r.leader} <span class="text-[9px] text-slate-500">(${r.source})</span></td>
+            <td class="p-3 code-font text-[11px] text-slate-300">${r.startSla}</td>
+            <td class="p-3 code-font text-[11px] text-amber-300">${r.endSla}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}">
+                ${isDone ? 'DONE' : r.status}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resetExcelBatch() {
+      parsedExcelRows = [];
+      document.getElementById("excelFileInput").value = "";
+      document.getElementById("excelPreviewContainer").classList.add("hidden");
+    }
+
+    async function sendExcelBatch() {
+      if (parsedExcelRows.length === 0) return showToast("Belum ada data Excel!", true);
+      const webAppUrl = document.getElementById("webAppUrl").value.trim();
+      const btn = document.getElementById("sendBatchBtn");
+      btn.disabled = true;
+      btn.innerText = `⏳ MENYINKRONKAN ${parsedExcelRows.length} TIKET KE SHEETS...`;
+
+      try {
+        const res = await fetch(webAppUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: "BATCH_IMPORT", tickets: parsedExcelRows })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          logMsg(`Sinkronisasi selesai! Baru: ${json.inserted}, Di-update Done: ${json.updatedDone}, Dilewati: ${json.skipped}.`);
+          showToast(`Sukses! ${json.inserted} tiket baru & ${json.updatedDone} tiket diubah jadi Done!`);
+          await syncDoneFromSheets();
+        } else {
+          throw new Error(json.message);
+        }
+      } catch (err) {
+        logMsg("Gagal sinkronisasi batch: " + err.message, true);
+        showToast("Gagal mengirim ke Google Sheets.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🚀 SINKRONKAN BATCH EXCEL KE SHEETS & SLA MONITOR";
+      }
+    }
+
+    // --- FITUR REPORT TIKET DONE (1-KLIK COPY PER TID) ---
+    function mergeDoneTickets(newItems) {
+      const mapByTid = new Map();
+      doneTicketsList.forEach(item => mapByTid.set(String(item.tid), item));
+      newItems.forEach(item => {
+        if (item.tid && item.tid !== "-") {
+          mapByTid.set(String(item.tid), item);
+        }
+      });
+      doneTicketsList = Array.from(mapByTid.values());
+      renderDoneReportTable();
+    }
+
+    async function syncDoneFromSheets() {
+      const webAppUrl = document.getElementById("webAppUrl").value.trim();
+      try {
+        const res = await fetch(webAppUrl);
+        const json = await res.json();
+        if (json.status === "success" && Array.isArray(json.data)) {
+          const doneRows = json.data.filter(r => String(r.status).toUpperCase() === "SELESAI" || String(r.status).toUpperCase() === "DONE");
+          mergeDoneTickets(doneRows);
+        }
+      } catch (e) {}
+    }
+
+    function getGreetingWIB() {
+      const hour = parseInt(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit' }), 10);
+      if (hour >= 0 && hour < 11) return "Selamat pagi";
+      if (hour >= 11 && hour < 15) return "Selamat siang";
+      if (hour >= 15 && hour < 18) return "Selamat sore";
+      return "Selamat malam";
+    }
+
+    function buildReportTemplate(tid, kendala) {
+      const salam = getGreetingWIB();
+      const isThermal = String(kendala || "").toLowerCase().includes("thermal");
+      if (isThermal) {
+        return `${salam} pak/bu, terkait supply thermal dengan tid ${tid} tersebut sudah kami tindaklanjuti. Berikut laporan supply thermalnya. Terima kasih 🙏🏻`;
+      } else {
+        return `${salam} pak/bu, terkait kendala dengan tid ${tid} tersebut sudah kami tindaklanjuti. Berikut laporan kunjungannya. Terima kasih 🙏🏻`;
+      }
+    }
+
+    function copyDoneReport(tid, kendala) {
+      const text = buildReportTemplate(tid, kendala);
+      navigator.clipboard.writeText(text).then(() => {
+        reportedTids.add(String(tid));
+        localStorage.setItem("edc_reported_tids", JSON.stringify(Array.from(reportedTids)));
+        renderDoneReportTable();
+        showToast(`Template Report TID ${tid} tersalin ke clipboard!`);
+        logMsg(`Report TID ${tid} disalin: "${text}"`);
+      });
+    }
+
+    function renderDoneReportTable() {
+      document.getElementById("doneBadgeCount").innerText = doneTicketsList.length;
+      const tbody = document.getElementById("doneReportTableBody");
+      if (doneTicketsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">Belum ada tiket berstatus Done.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = doneTicketsList.map(item => {
+        const isThermal = String(item.kendala || "").toLowerCase().includes("thermal");
+        const isReported = reportedTids.has(String(item.tid));
+        const safeKendala = String(item.kendala || "").replace(/'/g, "\'").replace(/"/g, "&quot;");
+
+        return `
+          <tr onclick="copyDoneReport('${item.tid}', '${safeKendala}')" class="cursor-pointer transition-colors ${isReported ? 'bg-slate-950/40 opacity-60 hover:opacity-100' : 'hover:bg-indigo-950/30'}">
+            <td class="p-3.5 code-font font-extrabold text-indigo-400">${item.tid}</td>
+            <td class="p-3.5 font-semibold text-white">${item.merchant}</td>
+            <td class="p-3.5 text-slate-300 max-w-xs truncate" title="${item.kendala}">${item.kendala}</td>
+            <td class="p-3.5">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isThermal ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'}">
+                ${isThermal ? '🧾 Supply Thermal' : '🔧 Kendala Teknis'}
+              </span>
+            </td>
+            <td class="p-3.5 text-right">
+              <button type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${isReported ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">
+                ${isReported ? '✓ Sudah Di-report' : '📋 Copy Report'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- INPUT MANUAL WA & AUTO-FILL LEADER DARI TID ---
+    function handleManualChatTyping() {
+      const text = document.getElementById("rawChatInput").value;
+      const tidMatch = text.match(/\b\d{7,9}\b/) || text.match(/\b\d{4}[-\s]?\d{4}\b/);
+      const leaderInput = document.getElementById("manualLeaderInput");
+      const badge = document.getElementById("autoLeaderSourceBadge");
+
+      if (tidMatch) {
+        const cleanTid = tidMatch[0].replace(/[^0-9]/g, "");
+        const res = resolveROAndLeader(cleanTid, text, "", text);
+        if (res.leader) {
+          leaderInput.value = res.leader;
+          badge.innerText = `Auto: ${res.source} (${cleanTid})`;
+          return;
+        }
+      }
+
+      const fallbackRo = resolveROAndLeader("", text, "", text);
+      if (fallbackRo.leader) {
+        leaderInput.value = fallbackRo.leader;
+        badge.innerText = `Auto: Wilayah ${fallbackRo.ro}`;
+      } else {
+        badge.innerText = "Isi manual jika kosong";
+      }
+    }
+
+    function saveSettings() {
+      const url = document.getElementById("webAppUrl").value.trim();
+      if (!url) return showToast("URL kosong!", true);
+      localStorage.setItem("helpdesk_web_app_url_v3", url);
+      showToast("URL disimpan!");
+    }
+
+    async function testConnection() {
+      const url = document.getElementById("webAppUrl").value.trim();
+      try {
+        await fetch(url, { method: 'POST', body: JSON.stringify({ test_ping: true }) });
+        showToast("Koneksi Google Sheets OK!");
+      } catch (e) {
+        showToast("Gagal terhubung ke Sheets.", true);
+      }
+    }
+
+    function setupImageEvents() {
+      const dz = document.getElementById("imageDropZone");
+      const fi = document.getElementById("imageFileInput");
+      dz.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", (e) => { if (e.target.files[0]) handleImageFile(e.target.files[0]); });
+      window.addEventListener("paste", (e) => {
+        for (let item of (e.clipboardData || e.originalEvent.clipboardData).items) {
+          if (item.type.indexOf("image") === 0) { handleImageFile(item.getAsFile()); break; }
+        }
+      });
+    }
+
+    function handleImageFile(file) {
+      imageMimeType = file.type;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        base64Image = e.target.result.split(',')[1];
+        document.getElementById("imagePreviewImg").src = e.target.result;
+        document.getElementById("dropZoneDefault").classList.add("hidden");
+        document.getElementById("dropZonePreview").classList.remove("hidden");
+        document.getElementById("scannerLine").classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeImage(e) {
+      if (e) e.stopPropagation();
+      base64Image = null; imageMimeType = null;
+      document.getElementById("dropZonePreview").classList.add("hidden");
+      document.getElementById("dropZoneDefault").classList.remove("hidden");
+      document.getElementById("scannerLine").classList.add("hidden");
+    }
+
+    function clearAllInputs() {
+      document.getElementById("rawChatInput").value = "";
+      document.getElementById("manualLeaderInput").value = "";
+      removeImage(null);
+    }
+
+    async function processChat() {
+      const webAppUrl = document.getElementById("webAppUrl").value.trim();
+      const rawChat = document.getElementById("rawChatInput").value.trim();
+      const kategori = document.querySelector('input[name="ticketCategory"]:checked').value;
+      const manualLeader = document.getElementById("manualLeaderInput").value.trim();
+
+      if (!rawChat && !base64Image) return showToast("Masukkan chat aduan atau foto EDC!", true);
+
+      const btn = document.getElementById("processBtn");
+      btn.disabled = true;
+      btn.innerText = "MENGIRIM TIKET SATUAN...";
+
+      try {
+        const tidMatch = rawChat.match(/\b\d{7,9}\b/) || rawChat.match(/\b\d{4}[-\s]?\d{4}\b/);
+        const cleanTid = tidMatch ? tidMatch[0].replace(/[^0-9]/g, "") : "TID-MANUAL";
+        const meriInfo = tidLeaderMap[cleanTid];
+
+        const payloadToSheet = {
+          kategori: kategori,
+          tid: cleanTid,
+          merchant: (meriInfo && meriInfo.merchant) ? meriInfo.merchant : (rawChat.split(',')[0].slice(0, 40) || "Merchant EDC"),
+          kendala: rawChat || "Lampiran Foto EDC",
+          leader: manualLeader || (meriInfo ? meriInfo.leader : "Belum Terpetakan"),
+          pelapor: "Staf Toko"
+        };
+
+        const res = await fetch(webAppUrl, { method: 'POST', body: JSON.stringify(payloadToSheet) });
+        const json = await res.json();
+        logMsg(`Tiket satuan ${json.ticketId} terkirim (TID: ${cleanTid}, Leader: ${payloadToSheet.leader}).`);
+        showToast(`Tiket ${json.ticketId} berhasil dikirim!`);
+        clearAllInputs();
+      } catch (err) {
+        logMsg("Gagal kirim: " + err.message, true);
+        showToast("Gagal mengirim tiket.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "EKSTRAK & KIRIM TIKET SATUAN KE SHEETS";
+      }
+    }
+  </script>
+</body>
+</html>
