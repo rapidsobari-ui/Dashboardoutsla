@@ -30,7 +30,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Dashboard Pengingat SLA Pro</h1>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">Auto-Refresh 7m</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">Auto-Refresh 3m</span>
           </div>
           <p class="text-xs text-slate-500">On Progress • Pending • Done • Alarm Ringing &lt; 30m (&ge; 3 TID)</p>
         </div>
@@ -256,10 +256,17 @@
       setInterval(updateCountdowns, 1000);
       setInterval(playContinuousRingingLoop, 2200);
 
-      // Auto-Refresh Penuh Dashboard setiap 7 menit sekali (420.000 ms)
+      // Auto-Sync seketika setiap kali data baru dimasukkan di EDC Command Center
+      window.addEventListener("storage", (e) => {
+        if (e.key === "edc_data_updated_trigger") {
+          fetchTickets(false);
+        }
+      });
+
+      // Auto-Refresh Penuh Dashboard setiap 3 menit sekali (180.000 ms)
       setTimeout(() => {
         window.location.reload();
-      }, 7 * 60 * 1000);
+      }, 3 * 60 * 1000);
     };
 
     function normalizeStatus(st) {
