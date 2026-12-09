@@ -824,6 +824,50 @@
       return "ON PROGRESS";
     }
 
+    function normalizeKategoriClient(raw) {
+      const k = String(raw || "").trim().toUpperCase();
+      if (!k) return "";
+      if (k === "CM" || k.includes("CORRECTIVE")) return "CM";
+      if (k === "SM" || k.includes("SUPPORT")) return "SM";
+      return "";
+    }
+
+    function hitungEndSlaClient(startSlaStr, kategori) {
+      if (!startSlaStr) return "";
+      const str = String(startSlaStr).trim();
+      let d = null;
+      const m = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+      if (m) {
+        const iso = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}T${String(m[4]).padStart(2, '0')}:${String(m[5]).padStart(2, '0')}:${String(m[6] || '00').padStart(2, '0')}+07:00`;
+        d = new Date(iso);
+      } else {
+        d = new Date(str);
+      }
+      if (!d || isNaN(d.getTime())) return "";
+
+      const wibParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(d);
+      const jam = parseInt(wibParts.find(p => p.type === 'hour').value, 10);
+      const menit = parseInt(wibParts.find(p => p.type === 'minute').value, 10);
+      const totalMenitHari = (jam * 60) + menit;
+
+      let durasiMenit = 720;
+      if (totalMenitHari >= 1 && totalMenitHari <= 360) {
+        durasiMenit = 360;
+      } else if (totalMenitHari >= 361 && totalMenitHari <= 1140) {
+        durasiMenit = (kategori === "SM") ? 300 : 180;
+      }
+
+      const endObj = new Date(d.getTime() + durasiMenit * 60000);
+      const p = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).formatToParts(endObj);
+      const getP = (t) => p.find(x => x.type === t).value;
+      return `${getP('year')}-${getP('month')}-${getP('day')} ${getP('hour')}:${getP('minute')}:${getP('second')}`;
+    }
+
     function parseExcelFile(file) {
       document.getElementById("excelFileName").innerText = file.name;
       const reader = new FileReader();
@@ -834,6 +878,8 @@
           const sheetName = workbook.SheetNames[0];
           const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: false });
 
+          let ignoredNonCmsmCount = 0;
+
           parsedExcelRows = rows.map(r => {
             const getCol = (...names) => {
               for (let n of names) {
@@ -842,6 +888,14 @@
               }
               return "";
             };
+
+            const kategori = normalizeKategoriClient(getCol("Kategori", "Category"));
+            if (!kategori) {
+              if (getCol("TID", "Terminal ID") || getCol("Tiket ID", "Ticket ID", "No Tiket")) {
+                ignoredNonCmsmCount++;
+              }
+              return null;
+            }
 
             const ticketId = getCol("Tiket ID", "Ticket ID", "No Tiket");
             const tid = getCol("TID", "Terminal ID");
@@ -861,15 +915,13 @@
             const provinsi = getCol("Provinsi", "Region", "RO");
             const kanwil = getCol("Kanwil", "Area", "Kota");
             const alamat = getCol("Alamat", "Kota");
-            const katRaw = getCol("Kategori", "Category").toUpperCase();
-            const kategori = katRaw.includes("CM") ? "CM" : "SM";
             const subKat = getCol("Sub Kategori", "Tag", "Jenis Kendala");
             const ket = getCol("Keterangan", "Deskripsi", "Kendala");
             const kendala = [subKat, ket].filter(Boolean).join(" - ") || "Kendala EDC";
             const status = normalizeStatusClient(getCol("Status"));
             const finishDate = getCol("Finish Date", "Waktu Selesai");
             const startSla = getCol("Start SLA", "Created Date");
-            const endSla = getCol("End SLA");
+            const endSla = hitungEndSlaClient(startSla, kategori) || getCol("End SLA");
 
             const resolved = resolveROAndLeader(tid, provinsi, kanwil, alamat);
 
@@ -888,7 +940,11 @@
               leaderSource: resolved.source,
               pelapor: `${kanwil || provinsi || "Sistem"}`
             };
-          }).filter(item => item.tid !== "-" || item.ticketId !== "");
+          }).filter(item => item && (item.tid !== "-" || item.ticketId !== ""));
+
+          if (ignoredNonCmsmCount > 0) {
+            logMsg(`Filter CM/SM: ${ignoredNonCmsmCount} baris kategori non-CM/SM (Handling/lainnya) dilewati otomatis.`);
+          }
 
           saveTidChannelMap();
           renderExcelPreview();
