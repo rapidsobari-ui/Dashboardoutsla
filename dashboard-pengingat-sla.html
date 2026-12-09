@@ -254,7 +254,7 @@
       fetchTickets();
       setInterval(() => fetchTickets(false), 10000); // Sync lintas laptop setiap 10 detik
       setInterval(updateCountdowns, 1000);
-      setInterval(playContinuousRingingLoop, 2200);
+      setInterval(playContinuousRingingLoop, 1400);
 
       // Auto-Sync seketika setiap kali data baru dimasukkan di EDC Command Center
       window.addEventListener("storage", (e) => {
@@ -356,8 +356,8 @@
       localStorage.setItem("sla_audio_enabled", audioEnabled ? "true" : "false");
       updateAudioButtonUI();
       if (audioEnabled) {
-        playBeep(660, 0.15);
-        showToast("Suara peringatan SLA diaktifkan!");
+        playCheckSound();
+        showToast("Suara notifikasi centang & alarm ambulans diaktifkan!");
       } else {
         stopAllRingingImmediately();
       }
@@ -371,41 +371,83 @@
       }
     }
 
-    function playBeep(freq = 520, duration = 0.25) {
+    // SUARA CENTANG (Pop-Ding Dua Nada Lembut)
+    function playCheckSound() {
       if (!audioEnabled) return;
       initAudioContext();
       try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        const now = audioCtx.currentTime;
+        // Nada 1 (pendek rendah)
+        const osc1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(587.33, now); // D5
+        gain1.gain.setValueAtTime(0.18, now);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc1.connect(gain1);
+        gain1.connect(audioCtx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.09);
+
+        // Nada 2 (naik cerah seperti tanda centang ✓)
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(880, now + 0.075); // A5
+        gain2.gain.setValueAtTime(0.22, now + 0.075);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(now + 0.075);
+        osc2.stop(now + 0.28);
       } catch (e) {}
     }
 
-    // Bunyi Alarm Ringing (langsung berhenti saat list30 < 3 atau Done Reminder diklik)
+    function playBeep(freq = 520, duration = 0.25) {
+      playCheckSound();
+    }
+
+    // SUARA SIRINE AMBULANS (Hi-Lo 960 Hz <-> 720 Hz)
+    function playAmbulanceCycle() {
+      if (!audioEnabled) return;
+      initAudioContext();
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+
+        // Pola Sirine Ambulans Eropa/Indonesia: Ngiung-ngiung (Hi - Lo - Hi - Lo)
+        osc.frequency.setValueAtTime(960, now);
+        osc.frequency.setValueAtTime(720, now + 0.32);
+        osc.frequency.setValueAtTime(960, now + 0.64);
+        osc.frequency.setValueAtTime(720, now + 0.96);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.04);
+        gain.gain.setValueAtTime(0.24, now + 1.22);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.32);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 1.32);
+      } catch (e) {}
+    }
+
+    // Bunyi Alarm Ambulans (langsung berhenti saat list30 < 3 atau Done Reminder diklik)
     function playContinuousRingingLoop() {
       if (!audioEnabled) return;
       const { list30 } = getEligibleReminderTickets();
       if (list30.length >= 3) {
-        playBeep(880, 0.18);
-        activeAlarmTimeouts.push(setTimeout(() => { if (getEligibleReminderTickets().list30.length >= 3) playBeep(1046.5, 0.25); }, 220));
-        activeAlarmTimeouts.push(setTimeout(() => { if (getEligibleReminderTickets().list30.length >= 3) playBeep(880, 0.18); }, 500));
-        activeAlarmTimeouts.push(setTimeout(() => { if (getEligibleReminderTickets().list30.length >= 3) playBeep(1046.5, 0.25); }, 720));
+        playAmbulanceCycle();
       } else {
         stopAllRingingImmediately();
       }
     }
 
     function playSuccessChime() {
-      if (!audioEnabled) return;
-      playBeep(523.25, 0.15);
-      setTimeout(() => playBeep(659.25, 0.25), 150);
+      playCheckSound();
     }
 
     function showToast(msg, type = "info") {
@@ -666,7 +708,7 @@
     function buildReminderMessage(ticketList, stage) {
       const sisaMenitLabel = stage === "30" ? "30 Menit" : "60 Menit";
       const hasCM = ticketList.some(t => String(t.kategori || "CM").toUpperCase() === "CM");
-      const headerTitle = hasCM ? "REMINDER MMS 🚨🚨🚨" : "*Reminder SLA*";
+      const headerTitle = hasCM ? "*REMINDER MMS* 🚨🚨🚨" : "*Reminder SLA*";
       const bodyLines = ticketList.map(t => formatSingleTicketReminderBlock(t)).join("\n\n");
 
       return `${headerTitle}\n\nMohon dibantu team segera tindaklanjuti laporan dengan tid berikut SLA < ${sisaMenitLabel} tersisa. Terima kasih\n\n${bodyLines}`;
@@ -679,6 +721,7 @@
 
       const text = buildReminderMessage([ticket], stage);
       navigator.clipboard.writeText(text).then(() => {
+        playCheckSound();
         showToast(`✅ Reminder TID ${ticket.tid} (${ticket.merchant}) tersalin!`);
       });
     }
@@ -693,6 +736,7 @@
       }
       saveReminderState();
       updateReminderBoxesAndBanners();
+      playCheckSound();
       showToast(`✓ TID ditandai Done Reminder (< ${stage} Menit) & disinkronkan ke semua laptop.`);
 
       try {
@@ -719,6 +763,7 @@
         } else {
           lastCopied30Ids = targetList.map(t => String(t.ticketId));
         }
+        playCheckSound();
         showToast(`✅ ${targetList.length} TID (< ${stage} Menit) tersalin! Klik "Done Reminder" untuk menghentikan alarm & sinkron ke tim.`);
       });
     }
@@ -742,11 +787,12 @@
       if (stage === "60") lastCopied60Ids = [];
       else {
         lastCopied30Ids = [];
-        stopAllRingingImmediately(); // Langsung matikan bunyi alarm ringing saat diklik
+        stopAllRingingImmediately(); // Langsung matikan bunyi alarm ambulans saat diklik
       }
 
       saveReminderState();
       updateReminderBoxesAndBanners();
+      playCheckSound();
       showToast(`✓ ${idsToLock.length} TID ditandai Done Reminder & otomatis tersinkron ke laptop lain!`);
 
       try {
@@ -806,7 +852,7 @@
 
           if (!alertedThresholds.has(ticketId + "-30")) {
             alertedThresholds.add(ticketId + "-30");
-            playBeep(780, 0.35);
+            playCheckSound();
           }
         } else if (diffMinutes <= 60) {
           card.classList.add("border-sky-400", "bg-sky-50/60");
@@ -817,7 +863,7 @@
 
           if (!alertedThresholds.has(ticketId + "-60")) {
             alertedThresholds.add(ticketId + "-60");
-            playBeep(520, 0.2);
+            playCheckSound();
           }
         } else {
           badgeEl.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
