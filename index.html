@@ -889,15 +889,28 @@
               return "";
             };
 
+            const ticketId = getCol("Tiket ID", "Ticket ID", "No Tiket");
             const kategori = normalizeKategoriClient(getCol("Kategori", "Category"));
-            if (!kategori) {
-              if (getCol("TID", "Terminal ID") || getCol("Tiket ID", "Ticket ID", "No Tiket")) {
+
+            // Filter ketat CM & SM hanya untuk baris yang membuat tiket baru (punya Tiket ID).
+            // Baris tanpa Tiket ID (File 2 Request Tiket) tetap lolos untuk update Channel berdasarkan TID.
+            if (ticketId && !kategori) {
+              ignoredNonCmsmCount++;
+              return null;
+            }
+
+            const ticketId = getCol("Tiket ID", "Ticket ID", "No Tiket");
+            const kategori = normalizeKategoriClient(getCol("Kategori", "Category"));
+
+            // Filter ketat CM & SM hanya untuk baris yang membuat tiket baru (punya Tiket ID).
+            // Baris tanpa Tiket ID (File 2 Request Tiket) tetap lolos untuk update Channel berdasarkan TID.
+            if (ticketId && !kategori) {
+              if (getCol("TID", "Terminal ID") || ticketId) {
                 ignoredNonCmsmCount++;
               }
               return null;
             }
 
-            const ticketId = getCol("Tiket ID", "Ticket ID", "No Tiket");
             const tid = getCol("TID", "Terminal ID");
             const tidClean = String(tid || "").replace(/[^0-9]/g, "");
             const rawChannelCol = getCol("Channel", "Source", "Sumber");
